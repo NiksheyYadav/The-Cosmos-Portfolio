@@ -8,6 +8,54 @@ document.querySelectorAll('[data-resume]').forEach((a) => { a.href = RESUME_URL;
 document.getElementById('year').textContent = new Date().getFullYear();
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------------- First-visit intro ----------------
+// About 1.2 s: the stars fade in, the name types itself in, then the rest
+// of the hero. Nothing blocks: the page is all there underneath. A small
+// inline script in <head> adds .intro only on a first visit without reduced
+// motion. Skip with the button, Esc or a click.
+(function intro() {
+  const root = document.documentElement;
+  if (!root.classList.contains('intro')) return;
+  try { localStorage.setItem('cosmos-intro', '1'); } catch (e) { /* private mode */ }
+  const name = document.querySelector('.hero-name');
+  const original = [];
+  let i = 0;
+  name.querySelectorAll('span').forEach((part) => {
+    original.push([part, part.textContent]);
+    part.textContent = '';
+    [...original[original.length - 1][1]].forEach((ch) => {
+      const c = document.createElement('span');
+      c.className = 'ch';
+      c.textContent = ch;
+      c.style.setProperty('--i', i++);
+      part.appendChild(c);
+    });
+  });
+  name.classList.add('typing');
+  const skipBtn = document.createElement('button');
+  skipBtn.type = 'button';
+  skipBtn.className = 'fx-skip on';
+  skipBtn.textContent = 'Skip intro';
+  document.body.appendChild(skipBtn);
+
+  let done = false;
+  function end() {
+    if (done) return;
+    done = true;
+    original.forEach(([part, text]) => { part.textContent = text; });
+    name.classList.remove('typing');
+    root.classList.remove('intro');
+    skipBtn.remove();
+    document.removeEventListener('keydown', onKey);
+    document.removeEventListener('pointerdown', end, true);
+  }
+  const onKey = (e) => { if (e.key === 'Escape') end(); };
+  skipBtn.addEventListener('click', end);
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('pointerdown', end, true);
+  setTimeout(end, 1300);
+})();
 const isSmall = () => window.innerWidth < 760;
 const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
 
@@ -53,6 +101,65 @@ if (!coarsePointer && !reduceMotion) {
   glow.style.left = '0'; glow.style.top = '0';
 }
 
+// ---------------- Section signatures ----------------
+// Projects drift in like bodies settling into orbit, the skills list draws
+// its constellation, the contact beacon pulses while it is on screen.
+if (!reduceMotion && 'IntersectionObserver' in window) {
+  const root = document.documentElement;
+  root.classList.add('orbit');
+  const cards = [...document.querySelectorAll('.project')];
+  cards.forEach((c, i) => c.style.setProperty('--side', i % 2 ? 1 : -1));
+  const cardObserver = new IntersectionObserver((entries) => {
+    let k = 0;
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.style.setProperty('--delay', (k++ * 90) + 'ms');
+      entry.target.classList.add('in');
+      cardObserver.unobserve(entry.target);
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+  cards.forEach((c) => cardObserver.observe(c));
+
+  const beacon = document.querySelector('.beacon');
+  if (beacon) {
+    new IntersectionObserver(([entry]) => beacon.classList.toggle('live', entry.isIntersecting)).observe(beacon);
+  }
+}
+
+const skills = document.querySelector('.skills');
+if (skills) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'constellation');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(NS, 'path');
+  svg.appendChild(path);
+  skills.prepend(svg);
+  const drawConstellation = () => {
+    const box = skills.getBoundingClientRect();
+    const pts = [...skills.querySelectorAll('.skill-groups li')].map((li) => {
+      const r = li.getBoundingClientRect();
+      const dot = getComputedStyle(li, '::before');
+      return [r.left - box.left + parseFloat(dot.left) + 3.5, r.top - box.top + parseFloat(dot.top) + 3.5];
+    });
+    svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+    path.setAttribute('d', pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' '));
+    const len = path.getTotalLength();
+    path.style.strokeDasharray = len;
+    if (!skills.classList.contains('lit')) path.style.strokeDashoffset = len;
+  };
+  drawConstellation();
+  let resizeTimer;
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(drawConstellation, 150); });
+  document.fonts && document.fonts.ready.then(drawConstellation);
+  const light = () => { skills.classList.add('lit'); path.style.strokeDashoffset = 0; };
+  if (reduceMotion || !('IntersectionObserver' in window)) light();
+  else {
+    const so = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { light(); so.disconnect(); } }, { threshold: 0.35 });
+    so.observe(skills);
+  }
+}
+
 // ---------------- 3D space ----------------
 let scene, camera, renderer, composer, bloomPass, clock;
 let shape, tesseract, torus, particles, galaxyGroup;
@@ -83,12 +190,14 @@ function webglAvailable() {
 }
 
 function layoutShape() {
-  // Desktop: shape sits to the right of the name. Phone: above the text, smaller.
-  if (isSmall()) {
-    shape.userData.home = { x: 0.4, y: 2.5, s: 0.55 };
-  } else {
-    shape.userData.home = { x: window.innerWidth > 1100 ? 3.4 : 2.8, y: 0.2, s: 1 };
-  }
+  // Wide screens: the shape sits to the right of the name. Phones and
+  // portrait tablets: above the text, where the hero leaves room for it.
+  const w = window.innerWidth, h = window.innerHeight;
+  const portrait = h > w * 1.05;
+  if (isSmall()) shape.userData.home = { x: 0.4, y: 2.5, s: 0.55 };
+  else if (portrait && w < 1100) shape.userData.home = { x: 0.9, y: 2.75, s: 0.62 };
+  else if (w < 1200) shape.userData.home = { x: 3.5, y: 0.5, s: 0.72 };
+  else shape.userData.home = { x: 3.4, y: 0.2, s: 1 };
 }
 
 function initSpace() {
@@ -285,14 +394,19 @@ function render() {
 }
 
 let spacePaused = false;
+let firstFrame = true;
 function loop() {
   requestAnimationFrame(loop);
-  if (!document.hidden && !spacePaused) render();
+  if (!document.hidden && !spacePaused) {
+    render();
+    if (firstFrame) { firstFrame = false; document.getElementById('space').classList.add('on'); }
+  }
 }
 
 // Hooks for the black hole transition (blackhole.js): it pauses the
 // background while it runs and borrows a frame of it for its snapshot.
 window.cosmos = {
+  three: null, // set below: resolves when Three.js has loaded
   pause(on) { spacePaused = on; },
   drawSpace(ctx, w, h) {
     if (!renderer) return false;
@@ -377,4 +491,28 @@ volume.addEventListener('input', () => {
 });
 
 // ---------------- Start ----------------
-if (initSpace()) loop();
+// Three.js (about 150 KB compressed) is loaded after the page itself, so it
+// never delays the first paint. The stars fade in when it is ready.
+function loadThree() {
+  return new Promise((resolve, reject) => {
+    if (window.THREE) { resolve(); return; }
+    const s = document.createElement('script');
+    s.src = 'assets/js/three-bundle.js';
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('Three.js failed to load'));
+    document.head.appendChild(s);
+  });
+}
+const pageLoaded = new Promise((r) => {
+  if (document.readyState === 'complete') r();
+  else window.addEventListener('load', r, { once: true });
+});
+window.cosmos.three = pageLoaded.then(loadThree);
+window.cosmos.three.then(() => {
+  if (initSpace()) loop();
+  else document.getElementById('space').classList.add('on');
+}).catch(() => {
+  document.documentElement.classList.add('no-webgl');
+  document.getElementById('space').classList.add('on');
+});

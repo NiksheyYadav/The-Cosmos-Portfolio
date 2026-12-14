@@ -16,15 +16,20 @@ const RESUME_URL = 'assets/Nikshey_Yadav_Resume.pdf';
 
 Either replace `assets/Nikshey_Yadav_Resume.pdf` with a new file of the same name, or point `RESUME_URL` somewhere else (for example a Google Drive link).
 
-## About transition
+## Motion
 
-Clicking "About" plays a short black hole transition (`blackhole.js`): the visible page is captured with html2canvas (self-hosted in `assets/js/`), then a Three.js shader lenses it, spirals it into the hole, runs a short tunnel and a white-hole flash, and lands on the About section. Click or press Esc to skip. With reduced motion turned on, or without WebGL, it is a plain fade.
+- **First visit:** a 1.2 s intro (stars fade in, the name types itself in). Skipped on later visits.
+- **About:** a black hole transition. The visible page is captured with html2canvas and a Three.js shader lenses it, spirals it in, runs a tunnel and a white-hole flash, then lands on About.
+- **Experience (from Home):** the black hole to About, then the camera pulls back into a cockpit with the page visible through the glass, warps and lands on Experience. Full version once per visit, a 1 s warp after that.
+- **Sections:** project cards drift in on an arc, the skills list draws a constellation, the contact beacon pulses.
+- Every transition can be skipped (Skip button, Esc or a click). With reduced motion it is a plain fade, and there is no intro.
+- Three.js loads after the page; the transitions live in `transitions.js`.
 
 ## Layout
 
 - `index.html`, `style.css`, `script.js`: the page
 - `assets/js/three-bundle.js`: Three.js r128 plus the post-processing add-ons, self-hosted
-- `blackhole.js`, `assets/js/html2canvas.min.js`: the About transition and its page-capture library (loaded when idle)
+- `transitions.js`, `assets/js/html2canvas.min.js`: the About and Experience transitions and the page-capture library (loaded when idle)
 - `assets/fonts/`: Syne and Instrument Sans (self-hosted)
 - `assets/audio/`: background tracks, loaded only when music is turned on
 - `404.html`, `vercel.json`: hosting extras

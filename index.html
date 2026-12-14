@@ -16,6 +16,14 @@
   <link rel="preload" href="assets/fonts/syne-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/instrument-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <script>
+    // First visit only, and never with reduced motion: play the short intro.
+    try {
+      if (!localStorage.getItem('cosmos-intro') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('intro');
+      }
+    } catch (e) {}
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -256,6 +264,7 @@
 
     <section class="section" id="contact" aria-labelledby="contact-title">
       <div class="panel contact">
+        <span class="beacon" aria-hidden="true"></span>
         <h2 id="contact-title">Get in touch</h2>
         <p>I'm happy to talk about internships, projects or research. Email is the fastest way to reach me.</p>
         <ul class="contact-list">
@@ -293,8 +302,7 @@
   </aside>
   <audio id="music" preload="none" loop></audio>
 
-  <script src="assets/js/three-bundle.js" defer></script>
   <script src="script.js" defer></script>
-  <script src="blackhole.js" defer></script>
+  <script src="transitions.js" defer></script>
 </body>
 </html>
