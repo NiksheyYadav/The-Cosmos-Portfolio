@@ -370,6 +370,10 @@ main { position: relative; z-index: 2; }
 .fx-canvas.on { display: block; }
 /* The merger plays in space: behind the page text, in front of the stars. */
 .fx-canvas.behind { z-index: 1; pointer-events: none; }
+.fx-canvas.fadein:not(.leaving) { animation: intro-fade 0.22s ease-out both; }
+/* Merger ejecta flying into the project cards, above the page. */
+.fx-ejecta { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 101; pointer-events: none; display: none; }
+.fx-ejecta.on { display: block; }
 .fx-canvas.leaving { opacity: 0; transition: opacity 0.62s cubic-bezier(0.4, 0, 0.2, 1); }
 /* While the snapshot is taken: a dark well gathers round a point. */
 .bh-gather {

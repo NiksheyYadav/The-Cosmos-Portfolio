@@ -26,8 +26,11 @@
   const quality = weak ? 0.6 : coarse ? 0.85 : Math.min(window.devicePixelRatio || 1, 1.5);
 
   const sections = {
+    home: document.getElementById('home'),
     about: document.getElementById('about'),
+    projects: document.getElementById('projects'),
     experience: document.getElementById('experience'),
+    contact: document.getElementById('contact'),
   };
   if (!sections.about || !sections.experience) return;
   const main = document.getElementById('main');
@@ -242,7 +245,10 @@
   }
 
   // ---------------- Landing on a section ----------------
-  const titles = { about: document.getElementById('about-title'), experience: document.getElementById('experience-title') };
+  const titles = {
+    about: document.getElementById('about-title'), projects: document.getElementById('projects-title'),
+    experience: document.getElementById('experience-title'), contact: document.getElementById('contact-title'),
+  };
   function arrive(name) {
     // Push first, so the entry we leave keeps the scroll position it had.
     if (location.hash !== '#' + name) history.pushState({ fxTarget: name }, '', '#' + name);
@@ -274,17 +280,14 @@
 
   // ---------------- Snapshot ----------------
   let pending = null; // capture started on pointerdown: { promise, y }
-  function capturePage() {
+  let cache = null;   // DOM layer captured while the page was idle
+  let domVersion = 0; // bumped when something visible changes
+  const bumpDom = () => { domVersion++; cache = null; };
+  // The page (without the starfield) as a transparent canvas.
+  function captureDom() {
     const w = window.innerWidth, h = window.innerHeight;
-    return loadCapture().then(() => {
-      const out = document.createElement('canvas');
-      out.width = Math.round(w * quality);
-      out.height = Math.round(h * quality);
-      const ctx = out.getContext('2d');
-      ctx.fillStyle = '#050714';
-      ctx.fillRect(0, 0, out.width, out.height);
-      if (window.cosmos && window.cosmos.drawSpace) window.cosmos.drawSpace(ctx, out.width, out.height);
-      return window.html2canvas(document.body, {
+    return loadCapture().then(() =>
+      window.html2canvas(document.body, {
         backgroundColor: null, scale: quality, logging: false,
         x: window.scrollX, y: window.scrollY, width: w, height: h,
         // Sections off screen cost most of the time and can't be seen.
@@ -296,16 +299,56 @@
           const links = doc.getElementById('nav-links');
           if (links) links.classList.remove('open');
         },
-      }).then((dom) => { ctx.drawImage(dom, 0, 0, out.width, out.height); return out; });
-    });
+      }));
+  }
+  // Starfield as it is right now, with the page on top.
+  function compose(dom) {
+    const w = window.innerWidth, h = window.innerHeight;
+    const out = document.createElement('canvas');
+    out.width = Math.round(w * quality);
+    out.height = Math.round(h * quality);
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = '#050714';
+    ctx.fillRect(0, 0, out.width, out.height);
+    if (window.cosmos && window.cosmos.drawSpace) window.cosmos.drawSpace(ctx, out.width, out.height);
+    ctx.drawImage(dom, 0, 0, out.width, out.height);
+    return out;
+  }
+  function capturePage() {
+    const key = { y: window.scrollY, w: window.innerWidth, h: window.innerHeight, v: domVersion };
+    return captureDom().then((dom) => ({ dom, key }));
+  }
+  const sameKey = (k) => k && k.y === window.scrollY && k.w === window.innerWidth && k.h === window.innerHeight && k.v === domVersion;
+  function withTimeout(p, ms) {
+    return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('capture timed out')), ms))]);
   }
   function snapshot() {
-    if (pending && pending.y === window.scrollY && performance.now() - pending.at < 1500) {
-      const p = pending.promise; pending = null; return p;
-    }
+    let p;
+    if (cache && sameKey(cache.key)) p = Promise.resolve(cache);
+    else if (pending && sameKey(pending.key)) p = pending.promise;
+    else p = capturePage();
     pending = null;
-    return capturePage();
+    // Never hang: a capture that takes too long falls back to a fade.
+    return withTimeout(p, 2500).then((c) => compose(c.dom));
   }
+  // Capture ahead of time once the page has been still for a moment, so a
+  // click starts at once.
+  let idleTimer = 0;
+  function scheduleIdleCapture() {
+    cache = null;
+    clearTimeout(idleTimer);
+    if (reduceMotion.matches || !webgl) return;
+    idleTimer = setTimeout(() => {
+      const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1));
+      idle(() => {
+        if (run || document.hidden || root.classList.contains('intro')) { scheduleIdleCapture(); return; }
+        capturePage().then((c) => { if (sameKey(c.key)) cache = c; }).catch(() => {});
+      }, { timeout: 2000 });
+    }, 900);
+  }
+  window.addEventListener('scroll', scheduleIdleCapture, { passive: true });
+  window.addEventListener('resize', scheduleIdleCapture);
+  window.addEventListener('load', () => setTimeout(scheduleIdleCapture, 1600));
 
   // ---------------- Black hole ----------------
   // speed < 1 runs it faster (used inside the Experience journey).
@@ -702,7 +745,33 @@
     // Final state for a finished or skipped transition.
     if (window.cosmos) window.cosmos.pause(false);
     arrive(name);
-    settle(name);
+    if (name !== 'home') settle(name);
+  }
+  // Land behind a white flash, then let the flash fade.
+  async function landAfterFlash(r, name) {
+    const flash = document.querySelector('.fx-flash');
+    if (flash) flash.style.opacity = '1';
+    r.cleanups.forEach((fn) => fn());
+    r.cleanups = [];
+    const fade = document.createElement('div');
+    fade.className = 'fx-flash';
+    fade.style.opacity = '1';
+    fade.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(fade);
+    landAt(name);
+    await nextFrame();
+    fade.style.transition = 'opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1)';
+    fade.style.opacity = '0';
+    setTimeout(() => fade.remove(), 700);
+    endRun(r);
+  }
+  // Contact and Home: a short warp (the same drive as the Experience journey).
+  async function goWarp(name) {
+    const r = startRun(() => landAt(name));
+    const ok = await shipToExperience(r, false);
+    if (r.skipped) return;
+    if (ok === null) { endRun(r); fadeTo(name); return; }
+    await landAfterFlash(r, name);
   }
 
   async function goAbout() {
@@ -714,12 +783,7 @@
   }
 
   async function goExperience() {
-    const expTop = sections.experience.getBoundingClientRect().top;
     const aboutTop = sections.about.getBoundingClientRect().top;
-    if (expTop <= 4) { // already there or below: ordinary scroll
-      arrive('experience');
-      return;
-    }
     let seen = false;
     try { seen = sessionStorage.getItem('cosmos-journey') === '1'; sessionStorage.setItem('cosmos-journey', '1'); } catch (e) { /* private mode */ }
     const fromHome = aboutTop > window.innerHeight * 0.35;
@@ -737,361 +801,704 @@
     if (r.skipped) return;
     if (ok === null) { endRun(r); fadeTo('experience'); return; }
 
-    // Land behind the flash, then let it fade.
-    const flash = document.querySelector('.fx-flash');
-    if (flash) flash.style.opacity = '1';
-    r.cleanups.forEach((fn) => fn());
-    r.cleanups = [];
-    const fade = document.createElement('div');
-    fade.className = 'fx-flash';
-    fade.style.opacity = '1';
-    fade.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(fade);
-    landAt('experience');
-    await nextFrame();
-    fade.style.transition = 'opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1)';
-    fade.style.opacity = '0';
-    setTimeout(() => fade.remove(), 700);
-    endRun(r);
+    await landAfterFlash(r, 'experience');
   }
 
   // ---------------- Projects: binary neutron star merger ----------------
-  // Plays once when the Projects section comes into view, in a layer behind
-  // the page text and in front of the starfield:
-  //   inspiral (chirp: separation ~ tau^(1/4), phase ~ tau^(5/8))
-  //   -> gravitational waves rippling the background stars, emitted at the
-  //      retarded time so they spiral outward with rising frequency
-  //   -> merger flash -> black hole with an inclined accretion disk,
-  //      twin jets (short gamma-ray burst), a kilonova that cools from
-  //      blue-white to deep red, the ripples ringing down
-  //   -> ejecta fly out and settle into the project cards.
+  // A full-screen 3D sequence modelled on NASA Goddard's GW170817
+  // visualisations and AEI/ZIB merger simulations:
+  //   inspiral: two white-hot stars, tidally stretched, shedding blue-white
+  //     streams; orbit follows the leading-order chirp (separation ~ tau^1/4,
+  //     phase ~ tau^5/8) while the camera orbits and pushes in
+  //   gravitational waves: a post-process warps the whole frame with the
+  //     quadrupole pattern taken at the retarded time, plus pale wave arcs
+  //   merger: flash with a bloom surge, camera shake, colour fringing
+  //   remnant: turbulent hot plasma collapsing to a black hole (screen-space
+  //     lensing) inside an accretion torus, a spiral debris arm
+  //   jets: twin columns with magenta shock lobes at their tips
+  //   kilonova: a flattened debris shell that cools from blue-white to red
+  //   settle: the ejecta fly into the project cards as the page returns.
   //
-  // Two lengths were built and compared (see README): MERGER_LENGTH picks
-  // the first-visit version. Later visits get REPEAT, about 1 s.
+  // MERGER_LENGTH picks the first-visit length; later visits get `repeat`.
   const MERGER_LENGTH = '5s'; // '5s' or '3s'
   const MERGER = {
-    '5s': { tc: 1.9, orbits: 5, remnant: [1.95, 2.45], jet: [1.95, 2.15, 2.75, 3.15], jetLen: 1.7,
-      kilo: [1.95, 4.3], cool: [2.05, 4.1], ring: 0.38, ejecta: [3.05, 4.55], stagger: 0.45, fade: [4.5, 5.0], end: 5.0 },
-    '3s': { tc: 1.0, orbits: 3, remnant: [1.05, 1.3], jet: [1.05, 1.15, 1.45, 1.7], jetLen: 1.4,
-      kilo: [1.05, 2.45], cool: [1.1, 2.3], ring: 0.25, ejecta: [1.75, 2.65], stagger: 0.3, fade: [2.6, 3.0], end: 3.0 },
-    repeat: { tc: 0.05, orbits: 0, remnant: [0.08, 0.3], jet: [0.06, 0.12, 0.3, 0.5], jetLen: 1.1,
-      kilo: [0.06, 0.9], cool: [0.1, 0.85], ring: 0.18, ejecta: [0.25, 0.8], stagger: 0.12, fade: [0.8, 1.05], end: 1.05 },
+    '5s': { tc: 2.2, orbits: 5, post: 1.85, settle: 4.05, end: 5.0 },
+    '3s': { tc: 1.15, orbits: 3, post: 1.1, settle: 2.3, end: 3.0 },
+    repeat: { tc: 0.1, orbits: 0, post: 0.65, settle: 0.8, end: 1.45 },
   };
-
-  const nsmVertex = bhVertex;
-  const nsmFragment = `
-    precision highp float;
-    uniform sampler2D uTex;
-    uniform vec2 uAspect, uCenter;
-    uniform float uU, uTime, uTc, uT0, uC, uWaveA, uRing, uStars, uFlash;
-    uniform float uRemnant, uJet, uJetLen, uKilo, uKiloA, uKiloT;
-    varying vec2 vUv;
-
-    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float noise(vec2 p) {
-      vec2 i = floor(p), f = fract(p);
-      f = f * f * (3.0 - 2.0 * f);
-      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-    }
-    float fbm(vec2 p) { return 0.55 * noise(p) + 0.3 * noise(p * 2.1 + 3.1) + 0.15 * noise(p * 4.3 + 7.7); }
-
-    // Orbital phase before merger, from the leading-order chirp.
-    float orbPhase(float tau) { return -uC * pow(max(tau, 0.0), 0.625); }
-
-    // Blackbody-ish ramp: 1 = hot blue-white, 0 = cool deep red.
-    vec3 temp(float T) {
-      vec3 c = mix(vec3(0.55, 0.1, 0.06), vec3(0.95, 0.38, 0.14), smoothstep(0.0, 0.25, T));
-      c = mix(c, vec3(1.0, 0.68, 0.32), smoothstep(0.2, 0.45, T));
-      c = mix(c, vec3(1.0, 0.95, 0.86), smoothstep(0.45, 0.7, T));
-      return mix(c, vec3(0.76, 0.87, 1.0), smoothstep(0.7, 1.0, T));
-    }
-
-    void main() {
-      vec2 p = (vUv - uCenter) * uAspect;
-      vec2 q = p / uU;                     // 1 = half the shorter side
-      float r = max(length(q), 1e-4);
-      vec2 dir = q / r;
-      float th = atan(q.y, q.x);
-
-      // Gravitational waves: quadrupole pattern, phase taken at the retarded time.
-      float tret = uTime - r / 1.5;
-      float tau = uTc - tret;
-      float h = 0.0;
-      if (tret > uT0) {
-        if (tau > 0.0) {
-          float a = pow(max(tau / max(uTc - uT0, 0.05), 0.04), -0.25);
-          h = uWaveA * min(a, 3.0) * cos(2.0 * th - 2.0 * orbPhase(tau)) * smoothstep(0.0, 0.3, tret - uT0);
-        } else {
-          // ringdown: high frequency, fast decay
-          h = uRing * exp(tau / 0.22) * cos(2.0 * th + 2.0 * orbPhase(0.0) + 42.0 * tau);
-        }
-      }
-      h /= (1.0 + 1.2 * r);
-      vec2 src = vUv + dir * h * 0.026 / uAspect;
-      vec3 col = texture2D(uTex, clamp(src, 0.0, 1.0)).rgb * (1.0 + 0.35 * h);
-      // a faint sheen on the crests so the spiral reads between sparse stars
-      col += vec3(0.32, 0.48, 0.95) * 0.05 * max(h, 0.0) * smoothstep(0.08, 0.3, r);
-
-      // Kilonova: blue polar lobes early, a lumpy red-orange cloud as it cools.
-      if (uKiloA > 0.0) {
-        float R = max(uKilo, 1e-3);
-        float lump = 0.65 + 0.7 * fbm(q * 5.0 / R + uTime * 0.15);
-        float cloud = exp(-pow(length(q * vec2(1.0, 1.4)) / R, 2.0)) * lump;
-        float polar = exp(-pow(length(q * vec2(2.4, 0.85)) / R, 2.0)) * smoothstep(0.35, 0.9, uKiloT);
-        vec3 kc = temp(uKiloT) * cloud + vec3(0.7, 0.85, 1.0) * polar * 0.8;
-        col = mix(col, kc, clamp(cloud * uKiloA * 0.55, 0.0, 0.85)) + kc * uKiloA * 0.45;
-      }
-
-      // Remnant: black hole seen at a steep angle, with an accretion disk.
-      if (uRemnant > 0.0) {
-        float rs = 0.085 * uRemnant;      // shadow radius on screen
-        float cosi = 0.27;
-        vec2 dq = vec2(q.x, q.y / cosi);  // disk plane coordinates
-        float rho = length(dq);
-        float rin = rs * 1.15, rout = rs * 4.2;
-        float spin = atan(dq.y, dq.x) - uTime * 2.5 / max(rho / rs, 0.6);
-        float disk = smoothstep(rin, rin * 1.15, rho) * (1.0 - smoothstep(rout * 0.55, rout, rho)) * pow(rin / max(rho, 1e-3), 1.4);
-        disk *= 0.6 + 0.6 * noise(vec2(spin * 3.0, log(rho + 1e-3) * 6.0));
-        float doppler = 1.0 + 0.7 * (-dq.x / max(rho, 1e-3));
-        vec3 dcol = mix(vec3(1.0, 0.55, 0.2), vec3(1.0, 0.93, 0.8), smoothstep(rout * 0.6, rin, rho)) * disk * doppler * 1.5 * uRemnant;
-        bool front = q.y < 0.0;
-        if (!front) col += dcol;                                  // far side, behind the hole
-        col *= smoothstep(rs * 0.97, rs * 1.03, r);               // shadow
-        if (front) col += dcol;                                   // near side, in front
-        float arc = exp(-pow((r - rs * 1.12) / (rs * 0.09), 2.0)) * (q.y > 0.0 ? 1.0 : 0.45);
-        col += vec3(1.0, 0.86, 0.62) * arc * 0.9 * uRemnant;      // lensed far side of the disk
-      }
-
-      // Twin jets along the poles; the one coming towards us is brighter.
-      if (uJet > 0.0) {
-        float along = abs(q.y), w = 0.012 + 0.045 * along;
-        float beam = exp(-pow(q.x / w, 2.0)) * (1.0 - smoothstep(uJetLen * 0.65, uJetLen, along)) * smoothstep(0.02, 0.09, along);
-        beam *= 0.75 + 0.25 * sin(along * 38.0 - uTime * 34.0);
-        vec3 jc = mix(vec3(0.62, 0.55, 1.0), vec3(0.88, 0.95, 1.0), exp(-pow(q.x / (w * 0.4), 2.0)));
-        col += jc * beam * uJet * (q.y > 0.0 ? 1.6 : 0.7);
-      }
-
-      // The two neutron stars before they touch.
-      if (uStars > 0.0) {
-        float t2 = max(uTc - uTime, 0.0);
-        float sep = 0.62 * pow(t2 / max(uTc - uT0, 0.05), 0.25) + 0.035;
-        float ph = orbPhase(t2);
-        vec2 s1 = 0.5 * sep * vec2(cos(ph), sin(ph) * 0.55);
-        float d1 = length(q - s1), d2 = length(q + s1);
-        vec2 ab = 2.0 * s1;
-        float tt = clamp(dot(q + s1, ab) / max(dot(ab, ab), 1e-5), 0.0, 1.0);
-        float bridge = exp(-pow(length(q + s1 - ab * tt) / 0.03, 2.0)) * smoothstep(0.25, 0.05, sep);
-        float g = exp(-pow(d1 / 0.016, 2.0)) * 2.2 + exp(-pow(d2 / 0.016, 2.0)) * 2.2
-                + exp(-pow(d1 / 0.07, 2.0)) * 0.5 + exp(-pow(d2 / 0.07, 2.0)) * 0.5 + bridge * 0.8;
-        col += vec3(0.86, 0.92, 1.0) * g * uStars;
-      }
-
-      // Merger flash.
-      if (uFlash > 0.0) {
-        col += vec3(1.0, 0.97, 0.92) * uFlash * (exp(-pow(r / 0.12, 2.0)) * 3.0 + exp(-pow(r / 0.9, 2.0)) * 0.55 + 0.12);
-      }
-      gl_FragColor = vec4(col, 1.0);
-    }
-  `;
-
-  const pointsVertex = `
-    attribute float size;
-    attribute vec3 tint;
-    attribute float alpha;
-    varying vec3 vTint;
-    varying float vAlpha;
-    uniform float uPx;
-    void main() {
-      vTint = tint; vAlpha = alpha;
-      gl_PointSize = size * uPx;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }
-  `;
-  const pointsFragment = `
-    precision mediump float;
-    varying vec3 vTint;
-    varying float vAlpha;
-    void main() {
-      float d = length(gl_PointCoord - 0.5);
-      float a = smoothstep(0.5, 0.0, d);
-      gl_FragColor = vec4(vTint * (0.6 + 0.8 * a), a * vAlpha);
-    }
-  `;
 
   const cards = [...document.querySelectorAll('.project')];
   const projectList = document.querySelector('.projects');
-  const areaColor = { health: [0.37, 0.94, 1.0], agent: [1.0, 0.37, 0.82], research: [1.0, 0.77, 0.42] };
-  let merger = null; // the merger scene, built once
+  const areaRGB = { health: '94,240,255', agent: '255,95,210', research: '255,197,107' };
 
-  function buildMerger() {
-    if (merger) return merger;
-    const o = overlay();
-    const scene = new THREE.Scene();
-    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    const material = new THREE.ShaderMaterial({
-      vertexShader: nsmVertex, fragmentShader: nsmFragment, depthTest: false, depthWrite: false,
-      uniforms: {
-        uTex: { value: null }, uAspect: { value: new THREE.Vector2(1, 1) }, uCenter: { value: new THREE.Vector2(0.5, 0.45) },
-        uU: { value: 0.5 }, uTime: { value: 0 }, uTc: { value: 1 }, uT0: { value: 0 }, uC: { value: 1 },
-        uWaveA: { value: 0 }, uRing: { value: 0 }, uStars: { value: 0 }, uFlash: { value: 0 },
-        uRemnant: { value: 0 }, uJet: { value: 0 }, uJetLen: { value: 0 }, uKilo: { value: 0 }, uKiloA: { value: 0 }, uKiloT: { value: 1 },
-      },
-    });
-    scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
-    const pScene = new THREE.Scene();
-    const pCamera = new THREE.OrthographicCamera(0, 1, 0, -1, -1, 1);
-    const pMaterial = new THREE.ShaderMaterial({
-      vertexShader: pointsVertex, fragmentShader: pointsFragment, transparent: true, depthTest: false, depthWrite: false,
-      blending: THREE.AdditiveBlending, uniforms: { uPx: { value: 1 } },
-    });
-    merger = { o, scene, camera, material, pScene, pCamera, pMaterial, points: null };
-    return merger;
+  // Shared GLSL: value noise and a temperature ramp (1 hot blue-white, 0 deep red).
+  const glslNoise = `
+    float hash3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float noise3(vec3 x) {
+      vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(mix(hash3(i), hash3(i + vec3(1,0,0)), f.x), mix(hash3(i + vec3(0,1,0)), hash3(i + vec3(1,1,0)), f.x), f.y),
+                 mix(mix(hash3(i + vec3(0,0,1)), hash3(i + vec3(1,0,1)), f.x), mix(hash3(i + vec3(0,1,1)), hash3(i + vec3(1,1,1)), f.x), f.y), f.z);
+    }
+    float fbm3(vec3 p) { return 0.5 * noise3(p) + 0.28 * noise3(p * 2.03 + 1.7) + 0.14 * noise3(p * 4.01 + 3.1) + 0.08 * noise3(p * 8.1 + 5.3); }
+    float fbm2(vec3 p) { return 0.62 * noise3(p) + 0.38 * noise3(p * 2.17 + 1.7); }
+    vec3 temp(float T) {
+      vec3 c = mix(vec3(0.5, 0.06, 0.04), vec3(0.95, 0.3, 0.1), smoothstep(0.0, 0.25, T));
+      c = mix(c, vec3(1.0, 0.62, 0.25), smoothstep(0.2, 0.45, T));
+      c = mix(c, vec3(1.0, 0.93, 0.82), smoothstep(0.45, 0.7, T));
+      return mix(c, vec3(0.72, 0.85, 1.0), smoothstep(0.7, 1.0, T));
+    }
+  `;
+
+  function glowTexture(stops) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    stops.forEach(([o, col]) => g.addColorStop(o, col));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c);
+    return t;
   }
 
-  // Ejecta: a cluster of glowing pieces for every card.
-  function makeEjecta(m, W, H, cx, cy) {
-    if (m.points) { m.pScene.remove(m.points); m.points.geometry.dispose(); }
-    const per = weak ? 14 : coarse ? 22 : 34;
-    const list = [];
-    cards.forEach((card, ci) => {
-      const r = card.getBoundingClientRect();
-      const tint = areaColor[card.dataset.area] || [0.9, 0.95, 1];
-      for (let i = 0; i < per; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const kick = (0.18 + Math.random() * 0.25) * Math.min(W, H);
-        list.push({
-          card: ci, tint,
-          x0: cx + (Math.random() - 0.5) * 10, y0: cy + (Math.random() - 0.5) * 10,
-          x1: cx + Math.cos(a) * kick, y1: cy + Math.sin(a) * kick * 0.7,
-          x2: r.left + 12 + Math.random() * Math.max(r.width - 24, 1), y2: r.top + 12 + Math.random() * Math.max(r.height - 24, 1),
-          delay: Math.random() * 0.25, size: 3 + Math.random() * 4,
-        });
-      }
+  let cinema = null;
+  function buildCinema() {
+    if (cinema) return cinema;
+    const o = overlay();
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x02030a);
+    const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 600);
+    const add = (m) => { scene.add(m); return m; };
+    const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+
+    // Sky: a dense starfield on a far sphere plus faint nebula in the site's colours.
+    const sky = add(new THREE.Mesh(new THREE.SphereGeometry(300, 48, 24), new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false,
+      uniforms: { uTime: { value: 0 }, uFade: { value: 1 } },
+      vertexShader: 'varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `precision highp float; varying vec3 vDir; uniform float uTime, uFade; ${glslNoise}
+        void main() {
+          vec3 d = normalize(vDir);
+          float n = fbm2(d * 2.6 + vec3(0.0, 0.0, uTime * 0.01));
+          float m = noise3(d * 5.0 + 9.0);
+          vec3 neb = mix(vec3(0.03, 0.02, 0.09), vec3(0.16, 0.05, 0.22), smoothstep(0.45, 0.85, n));
+          neb += vec3(0.02, 0.12, 0.2) * smoothstep(0.55, 0.9, m);
+          neb *= 0.85 * uFade;
+          gl_FragColor = vec4(neb, 1.0);
+        }`,
+    })));
+    const starCount = weak ? 1600 : coarse ? 2600 : 4200;
+    const sp = new Float32Array(starCount * 3), sc = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, rr = 120 + Math.random() * 120;
+      const s = Math.sqrt(1 - u * u);
+      sp[i * 3] = Math.cos(a) * s * rr; sp[i * 3 + 1] = u * rr; sp[i * 3 + 2] = Math.sin(a) * s * rr;
+      const b = 0.4 + Math.pow(Math.random(), 3) * 1.6, tint = Math.random();
+      sc[i * 3] = b * (tint > 0.8 ? 1.0 : 0.85); sc[i * 3 + 1] = b * 0.9; sc[i * 3 + 2] = b * (tint < 0.3 ? 1.0 : 0.8);
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+    starGeo.setAttribute('color', new THREE.BufferAttribute(sc, 3));
+    add(new THREE.Points(starGeo, new THREE.PointsMaterial({ size: 1.3, sizeAttenuation: false, vertexColors: true, ...additive })));
+
+    // Neutron stars: white-hot surfaces with flowing turbulence and a bright limb.
+    const nsMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uHeat: { value: 0 } },
+      vertexShader: `varying vec3 vN; varying vec3 vP; varying vec3 vV;
+        void main() { vN = normalize(normalMatrix * normal); vP = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `precision highp float; varying vec3 vN; varying vec3 vP; varying vec3 vV; uniform float uTime, uHeat; ${glslNoise}
+        void main() {
+          float f = fbm3(vP * 3.2 + vec3(uTime * 0.8, uTime * 0.3, 0.0));
+          float mu = max(dot(vN, vV), 0.0);
+          float rim = pow(1.0 - mu, 2.5);
+          vec3 base = mix(vec3(0.62, 0.76, 1.0), vec3(0.97, 0.98, 1.0), (0.35 + 0.65 * mu) * (0.75 + 0.25 * f));
+          vec3 col = base * (0.72 + 0.22 * mu) + vec3(0.5, 0.72, 1.0) * rim * 0.9 + vec3(1.0, 0.72, 0.5) * uHeat * smoothstep(0.55, 0.95, f) * 0.45;
+          gl_FragColor = vec4(col, 1.0);
+        }`,
     });
-    const n = list.length;
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-    geo.setAttribute('tint', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-    geo.setAttribute('size', new THREE.BufferAttribute(new Float32Array(n), 1));
-    geo.setAttribute('alpha', new THREE.BufferAttribute(new Float32Array(n), 1));
-    m.points = new THREE.Points(geo, m.pMaterial);
-    m.points.frustumCulled = false;
-    m.pScene.add(m.points);
-    m.ejecta = list;
+    const halo = glowTexture([[0, 'rgba(235,245,255,1)'], [0.18, 'rgba(170,205,255,0.55)'], [0.45, 'rgba(90,140,255,0.16)'], [1, 'rgba(40,60,160,0)']]);
+    const stars = [0, 1].map(() => {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), nsMat);
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: 0xffffff, ...additive }));
+      glow.scale.setScalar(5);
+      glow.material.opacity = 0.55;
+      g.add(body, glow);
+      scene.add(g);
+      return { g, body, glow };
+    });
+
+    // Particles: tidal streams, the spiral debris arm and kilonova ejecta.
+    const PN = weak ? 1200 : coarse ? 2200 : 4200;
+    const pPos = new Float32Array(PN * 3), pCol = new Float32Array(PN * 3), pSize = new Float32Array(PN);
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+    pGeo.setAttribute('size', new THREE.BufferAttribute(pSize, 1));
+    const pMat = new THREE.ShaderMaterial({
+      ...additive, vertexColors: true,
+      uniforms: { uPx: { value: 1 } },
+      vertexShader: `attribute float size; varying vec3 vC; uniform float uPx;
+        void main() { vC = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = size * uPx * (60.0 / -mv.z); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `precision mediump float; varying vec3 vC;
+        void main() { float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d); gl_FragColor = vec4(vC * (a * a * 1.3 + a * 0.2), 1.0); }`,
+    });
+    const particles = add(new THREE.Points(pGeo, pMat));
+    particles.frustumCulled = false;
+    const pool = [];
+    for (let i = 0; i < PN; i++) pool.push({ live: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 0, life: 1, kind: 0, size: 1, heat: 1 });
+
+    // Remnant plasma: nested turbulent shells (yellow core to red edge).
+    const plasmaMat = (inner) => new THREE.ShaderMaterial({
+      ...additive, side: THREE.DoubleSide,
+      uniforms: { uTime: { value: 0 }, uAlpha: { value: 0 }, uTemp: { value: 1 }, uInner: { value: inner } },
+      vertexShader: `varying vec3 vP; varying vec3 vN; varying vec3 vV;
+        void main() { vP = position; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `precision highp float; varying vec3 vP; varying vec3 vN; varying vec3 vV; uniform float uTime, uAlpha, uTemp, uInner; ${glslNoise}
+        void main() {
+          float facing = abs(dot(vN, vV));
+          float edge = pow(1.0 - facing, 1.6);
+          float n = fbm2(vP * 2.4 + vec3(uTime * 0.9, -uTime * 0.5, uTime * 0.3));
+          float fil = fbm2(vP * 6.0 - vec3(uTime * 0.4));
+          float wisps = smoothstep(0.45, 0.78, n) * smoothstep(0.2, 0.7, fil);
+          float a = (edge * 0.85 + 0.2 + uInner * 0.2) * wisps * uAlpha * 1.2;
+          vec3 col = temp(clamp(uTemp - (1.0 - facing) * 0.45, 0.0, 1.0));
+          gl_FragColor = vec4(col * a, 1.0);
+        }`,
+    });
+    const plasma = [[1.0, 1.0], [1.7, 0.55], [2.6, 0.2]].map(([r, inner]) => {
+      const m = add(new THREE.Mesh(new THREE.SphereGeometry(r, 48, 32), plasmaMat(inner)));
+      m.visible = false;
+      return m;
+    });
+
+    // Black hole: a dark sphere (lensing is done in the post pass).
+    const hole = add(new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), new THREE.MeshBasicMaterial({ color: 0x000000 })));
+    hole.visible = false;
+
+    // Accretion torus in the orbital plane, hot and turbulent.
+    const torus = add(new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.62, 32, 120), new THREE.ShaderMaterial({
+      ...additive,
+      uniforms: { uTime: { value: 0 }, uAlpha: { value: 0 } },
+      vertexShader: `varying vec3 vP; varying vec2 vUv; void main() { vP = position; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `precision highp float; varying vec3 vP; varying vec2 vUv; uniform float uTime, uAlpha; ${glslNoise}
+        void main() {
+          float ang = atan(vP.y, vP.x);
+          float rr = length(vP.xy);
+          float swirl = fbm2(vec3(ang * 3.0 - uTime * 3.5 / max(rr, 0.5), rr * 2.0, vP.z * 3.0));
+          float inner = smoothstep(3.0, 1.4, rr);
+          vec3 col = mix(vec3(1.0, 0.45, 0.12), vec3(1.0, 0.92, 0.75), inner);
+          float doppler = 1.0 + 0.6 * sin(ang);
+          gl_FragColor = vec4(col * (0.2 + swirl * 0.9) * doppler * uAlpha, 1.0);
+        }`,
+    })));
+    torus.rotation.x = Math.PI / 2;
+    torus.scale.set(1, 1, 0.45);
+    torus.visible = false;
+
+    // Jets: open cones with moving knots, orange core to magenta sheath.
+    const jetMat = new THREE.ShaderMaterial({
+      ...additive, side: THREE.DoubleSide,
+      uniforms: { uTime: { value: 0 }, uAlpha: { value: 0 } },
+      vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+        void main() { vUv = uv; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `precision highp float; varying vec2 vUv; varying vec3 vN; varying vec3 vV; uniform float uTime, uAlpha;
+        void main() {
+          float core = pow(abs(dot(vN, vV)), 2.5);
+          float along = vUv.y;
+          float knots = 0.65 + 0.35 * sin(along * 26.0 - uTime * 22.0);
+          float fade = smoothstep(0.0, 0.08, along) * (1.0 - smoothstep(0.7, 1.0, along));
+          vec3 col = mix(vec3(1.0, 0.38, 0.82), vec3(1.0, 0.78, 0.5), core);
+          gl_FragColor = vec4(col * (0.18 + core * 1.1) * knots * fade * uAlpha, 1.0);
+        }`,
+    });
+    const lobeTex = glowTexture([[0, 'rgba(255,200,240,1)'], [0.25, 'rgba(255,95,210,0.6)'], [0.6, 'rgba(170,60,220,0.18)'], [1, 'rgba(90,30,160,0)']]);
+    const jets = [1, -1].map((dir) => {
+      const g = new THREE.Group();
+      const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.08, 1, 32, 1, true), jetMat);
+      cone.geometry.translate(0, 0.5, 0);
+      const lobe = new THREE.Sprite(new THREE.SpriteMaterial({ map: lobeTex, ...additive }));
+      g.add(cone, lobe);
+      g.rotation.z = dir > 0 ? 0 : Math.PI;
+      g.visible = false;
+      scene.add(g);
+      return { g, cone, lobe };
+    });
+
+    // Kilonova: a flattened, lumpy shell that cools as it expands.
+    const kiloMat = new THREE.ShaderMaterial({
+      ...additive, side: THREE.DoubleSide,
+      uniforms: { uTime: { value: 0 }, uAlpha: { value: 0 }, uTemp: { value: 1 } },
+      vertexShader: `varying vec3 vP; varying vec3 vN; varying vec3 vV;
+        void main() { vP = position; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `precision highp float; varying vec3 vP; varying vec3 vN; varying vec3 vV; uniform float uTime, uAlpha, uTemp; ${glslNoise}
+        void main() {
+          float edge = pow(1.0 - abs(dot(vN, vV)), 2.0);
+          float n = fbm2(vP * 3.2 + uTime * 0.25);
+          float fil = fbm2(vP * 9.0 - uTime * 0.2);
+          float wisps = smoothstep(0.46, 0.78, n) * smoothstep(0.25, 0.75, fil);
+          float polar = smoothstep(0.6, 0.95, abs(vP.y)) * smoothstep(0.4, 0.9, uTemp);
+          vec3 col = temp(clamp(uTemp - edge * 0.25, 0.0, 1.0)) * (0.16 + edge * 0.75) * wisps * 1.3 + vec3(0.55, 0.72, 1.0) * polar * wisps * 0.45;
+          gl_FragColor = vec4(col * uAlpha, 1.0);
+        }`,
+    });
+    const kilo = add(new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), kiloMat));
+    kilo.visible = false;
+
+    // Merger flash.
+    const flashTex = glowTexture([[0, 'rgba(255,255,255,1)'], [0.12, 'rgba(255,248,235,0.9)'], [0.35, 'rgba(255,210,170,0.35)'], [1, 'rgba(255,160,120,0)']]);
+    const flash = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex, ...additive })));
+    flash.visible = false;
+
+    // Post: spacetime warp + lensing + fringing + vignette, then bloom.
+    const composer = new THREE.EffectComposer(o.renderer);
+    composer.addPass(new THREE.RenderPass(scene, camera));
+    const spacetime = new THREE.ShaderPass({
+      uniforms: {
+        tDiffuse: { value: null }, uAspect: { value: 1 }, uCenter: { value: new THREE.Vector2(0.5, 0.5) }, uScale: { value: 0.3 },
+        uTime: { value: 0 }, uTc: { value: 1 }, uT0: { value: 0 }, uC: { value: 0 }, uWave: { value: 0 }, uRing: { value: 0 },
+        uHole: { value: new THREE.Vector3(0.5, 0.5, 0) }, uFringe: { value: 0 }, uExposure: { value: 0 },
+      },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `precision highp float; varying vec2 vUv;
+        uniform sampler2D tDiffuse; uniform vec2 uCenter; uniform vec3 uHole;
+        uniform float uAspect, uScale, uTime, uTc, uT0, uC, uWave, uRing, uFringe, uExposure;
+        float orbPhase(float tau) { return -uC * pow(max(tau, 0.0), 0.625); }
+        void main() {
+          vec2 p = (vUv - uCenter) * vec2(uAspect, 1.0);
+          float r = max(length(p) / uScale, 1e-4);
+          vec2 dir = normalize(p + 1e-6);
+          float th = atan(p.y, p.x);
+          // gravitational waves at the retarded time
+          float tret = uTime - r * 0.45;
+          float tau = uTc - tret, h = 0.0;
+          if (tret > uT0) {
+            if (tau > 0.0) {
+              float a = min(pow(max(tau / max(uTc - uT0, 0.05), 0.03), -0.25), 3.2);
+              h = uWave * a * cos(2.0 * th - 2.0 * orbPhase(tau)) * smoothstep(0.0, 0.4, tret - uT0);
+            } else {
+              h = uRing * exp(tau / 0.3) * cos(2.0 * th + 2.0 * orbPhase(0.0) + 46.0 * tau);
+            }
+          }
+          float fall = smoothstep(0.35, 1.1, r) / (1.0 + 0.45 * r);
+          vec2 uv = vUv + dir * h * fall * 0.045 / vec2(uAspect, 1.0);
+          // lensing round the black hole
+          if (uHole.z > 0.0) {
+            vec2 q = (uv - uHole.xy) * vec2(uAspect, 1.0);
+            float d = max(length(q), 1e-4);
+            float rE = uHole.z * 1.35;
+            float w = smoothstep(uHole.z * 5.0, uHole.z * 1.6, d) * smoothstep(uHole.z * 0.9, uHole.z * 1.4, d);
+            uv -= (q / d) * (rE * rE / d) * w / vec2(uAspect, 1.0) * 0.5;
+          }
+          vec2 fr = dir * uFringe * 0.006 / vec2(uAspect, 1.0);
+          vec3 col = vec3(texture2D(tDiffuse, uv + fr).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - fr).b);
+          // pale wave arcs, like NASA's renderings
+          col += vec3(0.45, 0.62, 1.0) * pow(max(h, 0.0), 1.5) * fall * 0.32 * smoothstep(0.12, 0.6, r);
+          col += vec3(1.0, 0.97, 0.92) * uExposure;
+          float v = smoothstep(1.25, 0.35, length((vUv - 0.5) * vec2(uAspect, 1.0)));
+          gl_FragColor = vec4(col * mix(0.55, 1.0, v), 1.0);
+        }`,
+    });
+    composer.addPass(spacetime);
+    const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.9, 0.6, 0.62);
+    composer.addPass(bloom);
+
+    cinema = { o, scene, camera, sky, stars, nsMat, pool, pGeo, pMat, particles, plasma, hole, torus, jets, jetMat, kilo, kiloMat, flash, composer, spacetime, bloom };
+    return cinema;
+  }
+
+  function emit(c, kind, x, y, z, vx, vy, vz, life, size, heat) {
+    for (let i = 0; i < c.pool.length; i++) {
+      const p = c.pool[i];
+      if (p.live) continue;
+      Object.assign(p, { live: true, kind, x, y, z, vx, vy, vz, age: 0, life, size, heat });
+      return;
+    }
+  }
+
+  // The ejecta that land in the cards are drawn on a 2D canvas above the page.
+  let ejectaCanvas = null;
+  function ejectaLayer() {
+    if (ejectaCanvas) return ejectaCanvas;
+    ejectaCanvas = document.createElement('canvas');
+    ejectaCanvas.className = 'fx-ejecta';
+    ejectaCanvas.setAttribute('aria-hidden', 'true');
+    ejectaCanvas.setAttribute('data-html2canvas-ignore', '');
+    document.body.appendChild(ejectaCanvas);
+    return ejectaCanvas;
+  }
+  const dotSprites = {};
+  function dotSprite(rgb) {
+    if (dotSprites[rgb]) return dotSprites[rgb];
+    const c = document.createElement('canvas'); c.width = c.height = 32;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, `rgba(${rgb},0.9)`); g.addColorStop(1, `rgba(${rgb},0)`);
+    x.fillStyle = g; x.fillRect(0, 0, 32, 32);
+    return (dotSprites[rgb] = c);
   }
 
   function revealCard(card) {
     if (card.classList.contains('nsm-in')) return;
+    bumpDom();
     card.classList.add('nsm-in', 'nsm-glow');
     card.addEventListener('animationend', () => card.classList.remove('nsm-glow'), { once: true });
   }
   function revealAll() {
+    bumpDom();
     cards.forEach((c) => c.classList.add('nsm-in'));
     projectList.classList.remove('nsm-pending');
   }
 
-  async function playMerger(version) {
-    const T = MERGER[version];
-    const r = startRun(revealAll);
-    r.scrollSkips = true;
-    r.startedAt = performance.now();
-    try { await threeReady(); } catch (e) { endRun(r); revealAll(); return; }
-    if (r.skipped) return;
-    const m = buildMerger();
-    const o = m.o;
-    const W = window.innerWidth, H = window.innerHeight, aspect = W / H;
-    // The starfield as it is now, so the waves can ripple it.
-    const snap = document.createElement('canvas');
-    snap.width = Math.round(W * quality); snap.height = Math.round(H * quality);
-    const sctx = snap.getContext('2d');
-    sctx.fillStyle = '#050714'; sctx.fillRect(0, 0, snap.width, snap.height);
-    if (window.cosmos && window.cosmos.drawSpace) window.cosmos.drawSpace(sctx, snap.width, snap.height);
-    const tex = new THREE.CanvasTexture(snap);
-    tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
-    const u = m.material.uniforms;
-    u.uTex.value = tex;
-    u.uAspect.value.set(aspect, 1);
-    const centerY = 0.5;
-    u.uCenter.value.set(0.5, 1 - centerY);
-    u.uU.value = 0.5 * Math.min(aspect, 1) * 0.95;
-    u.uTc.value = T.tc; u.uT0.value = 0;
-    u.uC.value = T.orbits > 0 ? (2 * Math.PI * T.orbits) / Math.pow(T.tc, 0.625) : 0;
-    // Keep the jets clear of the heading at the top of the screen.
-    const jetLen = Math.min(T.jetLen, (centerY - 0.12) / u.uU.value);
-    m.pCamera.right = W; m.pCamera.bottom = -H; m.pCamera.updateProjectionMatrix();
-    m.pMaterial.uniforms.uPx.value = ratio;
-    makeEjecta(m, W, H, W / 2, H * centerY);
+  // Brightest pixel in a random patch of the background: "a star out there".
+  function pickStar(canvas) {
+    const sw = 96, sh = Math.max(24, Math.round(96 * canvas.height / canvas.width));
+    const small = document.createElement('canvas');
+    small.width = sw; small.height = sh;
+    const x = small.getContext('2d', { willReadFrequently: true });
+    x.drawImage(canvas, 0, 0, sw, sh);
+    let data;
+    try { data = x.getImageData(0, 0, sw, sh).data; } catch (e) { return { x: 0.5, y: 0.5 }; }
+    const cx = 0.25 + Math.random() * 0.5, cy = 0.28 + Math.random() * 0.44;
+    let best = -1, bx = cx, by = cy;
+    for (let j = Math.floor(sh * 0.15); j < sh * 0.85; j++) {
+      for (let i = Math.floor(sw * 0.12); i < sw * 0.88; i++) {
+        const k = (j * sw + i) * 4;
+        const lum = data[k] * 0.3 + data[k + 1] * 0.59 + data[k + 2] * 0.11;
+        const d = Math.hypot(i / sw - cx, j / sh - cy);
+        const score = lum - d * 220; // bright, and close to the random spot
+        if (score > best) { best = score; bx = (i + 0.5) / sw; by = (j + 0.5) / sh; }
+      }
+    }
+    return { x: bx, y: 1 - by }; // uv space (y up)
+  }
+  let zoomQuad = null;
+  function zoomPass() {
+    if (zoomQuad) return zoomQuad;
+    const scene = new THREE.Scene();
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const material = new THREE.ShaderMaterial({
+      depthTest: false, depthWrite: false,
+      uniforms: {
+        tSnap: { value: null }, uAspect: { value: 1 }, uStar: { value: new THREE.Vector2(0.5, 0.5) },
+        uCur: { value: new THREE.Vector2(0.5, 0.5) }, uZ: { value: 1 }, uBlur: { value: 0 }, uGlow: { value: 0 },
+      },
+      vertexShader: bhVertex,
+      fragmentShader: `precision highp float; varying vec2 vUv;
+        uniform sampler2D tSnap; uniform vec2 uStar, uCur; uniform float uAspect, uZ, uBlur, uGlow;
+        void main() {
+          vec2 d = vUv - uCur;
+          vec3 c = vec3(0.0);
+          for (int i = 0; i < 8; i++) {
+            float k = float(i) / 8.0;
+            c += texture2D(tSnap, clamp(uStar + d * (1.0 - k * 0.12 * uBlur) / uZ, 0.0, 1.0)).rgb;
+          }
+          c /= 8.0;
+          float rr = length(d * vec2(uAspect, 1.0));
+          c += vec3(0.82, 0.9, 1.0) * uGlow * (exp(-rr * rr / 0.0015) * 1.6 + exp(-rr * rr / 0.02) * 0.45);
+          gl_FragColor = vec4(c, 1.0);
+        }`,
+    });
+    scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+    zoomQuad = { scene, camera, material };
+    return zoomQuad;
+  }
 
+  async function playMerger(version, fromNav) {
+    const T = MERGER[version];
+    const r = startRun(() => { revealAll(); if (fromNav) arrive('projects'); });
+    r.scrollSkips = !fromNav;
+    r.startedAt = performance.now();
+    try { await threeReady(); } catch (e) { endRun(r); revealAll(); if (fromNav) arrive('projects'); return; }
+    if (r.skipped) return;
+    const c = buildCinema();
+    const o = c.o;
+    const W = window.innerWidth, H = window.innerHeight, aspect = W / H;
     sizeOverlay();
-    o.renderer.autoClear = false;
-    o.canvas.classList.add('behind');
+    c.composer.setPixelRatio ? c.composer.setPixelRatio(ratio) : null;
+    c.composer.setSize(W, H);
+    c.bloom.resolution.set(Math.round(W * ratio * 0.5), Math.round(H * ratio * 0.5));
+    c.camera.aspect = aspect;
+    c.camera.updateProjectionMatrix();
+    c.pMat.uniforms.uPx.value = ratio;
+    const st = c.spacetime.uniforms;
+    st.uAspect.value = aspect;
+    st.uTc.value = T.tc; st.uT0.value = 0;
+    st.uC.value = T.orbits > 0 ? (2 * Math.PI * T.orbits) / Math.pow(T.tc, 0.625) : 0;
+    // Portrait screens: pull the camera back so the system fits the width.
+    const fit = aspect < 1 ? 1 / Math.max(aspect, 0.42) * 0.75 : 1;
+    c.pool.forEach((p) => { p.live = false; });
+    c.stars.forEach((s) => { s.g.visible = T.orbits > 0; });
+    [...c.plasma, c.hole, c.torus, c.kilo, c.flash].forEach((m) => { m.visible = false; });
+    c.jets.forEach((j) => { j.g.visible = false; });
+
     if (window.cosmos) window.cosmos.pause(true);
+    o.canvas.style.transitionDuration = '';
+    o.canvas.classList.remove('leaving', 'behind');
+    const ej = ejectaLayer();
+    const ejCtx = ej.getContext('2d');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    ej.width = Math.round(W * dpr); ej.height = Math.round(H * dpr);
     r.cleanups.push(() => {
-      o.renderer.autoClear = true;
-      o.canvas.classList.remove('on', 'behind', 'leaving');
+      // free the big post-processing buffers; they are re-created on the next run
+      [c.composer.renderTarget1, c.composer.renderTarget2].forEach((rt) => rt && rt.dispose());
+      (c.bloom.renderTargetsHorizontal || []).concat(c.bloom.renderTargetsVertical || [], [c.bloom.renderTargetBright]).forEach((rt) => rt && rt.dispose());
+      o.canvas.classList.remove('on', 'leaving', 'fadein');
       o.canvas.style.transitionDuration = '';
-      tex.dispose();
+      ej.classList.remove('on');
+      ejCtx.clearRect(0, 0, ej.width, ej.height);
       if (window.cosmos) window.cosmos.pause(false);
     });
 
-    const pos = m.points.geometry.attributes.position.array;
-    const tint = m.points.geometry.attributes.tint.array;
-    const size = m.points.geometry.attributes.size.array;
-    const alpha = m.points.geometry.attributes.alpha.array;
-    const arrived = new Set();
-    let shown = false, leaving = false;
-    const ok = await frames(r, T.end * 1000, (ms) => {
-      const t = ms / 1000;
-      const since = t - T.tc;
-      u.uTime.value = t;
-      u.uStars.value = T.orbits > 0 ? smooth(0, 0.25, t) * (1 - smooth(T.tc - 0.02, T.tc + 0.06, t)) : 0;
-      u.uWaveA.value = T.orbits > 0 ? 0.55 : 0;
-      u.uRing.value = 1.1 * (1 - smooth(T.tc + T.ring, T.tc + T.ring * 3, t));
-      u.uFlash.value = Math.exp(-Math.pow(since / (version === 'repeat' ? 0.07 : 0.11), 2)) * 1.6 * (since > -0.05 ? 1 : 0);
-      u.uRemnant.value = smoother(T.remnant[0], T.remnant[1], t);
-      const [j0, j1, j2, j3] = T.jet;
-      u.uJet.value = smooth(j0, j1, t) * (1 - smooth(j2, j3, t));
-      u.uJetLen.value = jetLen * easeOutCubic((t - j0) / (j3 - j0));
-      const kp = clamp01((t - T.kilo[0]) / (T.kilo[1] - T.kilo[0]));
-      u.uKilo.value = 0.06 + 0.62 * easeOutCubic(kp);
-      u.uKiloA.value = smooth(T.kilo[0], T.kilo[0] + 0.25, t) * (1 - 0.7 * smooth(T.kilo[0] + 0.3, T.kilo[1], t));
-      u.uKiloT.value = 1 - smoother(T.cool[0], T.cool[1], t);
-
-      // Ejecta to the cards.
-      const span = T.ejecta[1] - T.ejecta[0];
-      for (let i = 0; i < m.ejecta.length; i++) {
-        const e = m.ejecta[i];
-        const start = T.ejecta[0] + (e.card / Math.max(cards.length - 1, 1)) * T.stagger + e.delay * span * 0.3;
-        const s = clamp01((t - start) / (span * 0.75));
-        const k = easeInOutCubic(s);
-        const a1 = 1 - k;
-        const x = a1 * a1 * e.x0 + 2 * a1 * k * e.x1 + k * k * e.x2;
-        const y = a1 * a1 * e.y0 + 2 * a1 * k * e.y1 + k * k * e.y2;
-        pos[i * 3] = x; pos[i * 3 + 1] = -y; pos[i * 3 + 2] = 0;
-        const hot = 1 - s;
-        tint[i * 3] = lerp(e.tint[0], 1.0, hot * 0.8);
-        tint[i * 3 + 1] = lerp(e.tint[1], 0.55, hot * 0.8);
-        tint[i * 3 + 2] = lerp(e.tint[2], 0.25, hot * 0.8);
-        size[i] = e.size * (1.4 - 0.6 * s);
-        alpha[i] = t < start ? 0 : smooth(0, 0.08, s) * (1 - smooth(0.9, 1, s));
-        if (s >= 0.92 && !arrived.has(e.card)) { arrived.add(e.card); revealCard(cards[e.card]); }
-      }
-      m.points.geometry.attributes.position.needsUpdate = true;
-      m.points.geometry.attributes.tint.needsUpdate = true;
-      m.points.geometry.attributes.size.needsUpdate = true;
-      m.points.geometry.attributes.alpha.needsUpdate = true;
-
-      o.renderer.clear();
-      o.renderer.render(m.scene, m.camera);
-      o.renderer.render(m.pScene, m.pCamera);
-      if (!shown) { shown = true; o.canvas.classList.add('on'); }
-      if (!leaving && t >= T.fade[0]) {
-        leaving = true;
-        if (window.cosmos) window.cosmos.pause(false);
-        o.canvas.style.transitionDuration = Math.round((T.fade[1] - T.fade[0]) * 1000) + 'ms';
-        o.canvas.classList.add('leaving');
-      }
+    // --- Fly into a star: pick a real bright star from the background as it
+    // is now, drift it to the centre while zooming, then the merger emerges.
+    const zoomMs = version === 'repeat' ? 420 : version === '3s' ? 600 : 850;
+    const snapW = Math.max(2, Math.round(W * Math.min(ratio, 1))), snapH = Math.max(2, Math.round(H * Math.min(ratio, 1)));
+    const snapC = document.createElement('canvas');
+    snapC.width = snapW; snapC.height = snapH;
+    const sctx = snapC.getContext('2d');
+    sctx.fillStyle = '#050714'; sctx.fillRect(0, 0, snapW, snapH);
+    if (window.cosmos && window.cosmos.drawSpace) window.cosmos.drawSpace(sctx, snapW, snapH);
+    const star = (window.cosmos && window.cosmos.randomStar && window.cosmos.randomStar()) || pickStar(snapC);
+    const zoom = zoomPass();
+    const snapTex = new THREE.CanvasTexture(snapC);
+    snapTex.minFilter = THREE.LinearFilter; snapTex.generateMipmaps = false;
+    const zu = zoom.material.uniforms;
+    zu.tSnap.value = snapTex; zu.uAspect.value = aspect; zu.uStar.value.set(star.x, star.y);
+    r.cleanups.push(() => snapTex.dispose());
+    let zoomShown = false;
+    const zoomed = await frames(r, zoomMs, (ms) => {
+      const k = ms / zoomMs;
+      const e = easeInCubic(k);
+      zu.uZ.value = 1 + 38 * e;
+      zu.uCur.value.set(lerp(star.x, 0.5, easeInOutCubic(k)), lerp(star.y, 0.5, easeInOutCubic(k)));
+      zu.uBlur.value = smooth(0.1, 0.8, k);
+      zu.uGlow.value = smooth(0.25, 1, k);
+      o.renderer.setRenderTarget(null);
+      o.renderer.render(zoom.scene, zoom.camera);
+      if (!zoomShown) { zoomShown = true; o.canvas.classList.add('on', 'fadein'); }
     });
+    if (!zoomed || r.skipped) return;
+
+    let flights = null; // ejecta into the cards, built when the page is in place
+    let placed = false, leaving = false, shown = false;
+    const postAt = (t) => (t - T.tc) / T.post; // 0 at merger, 1 at the end of the show
+    const shake = { x: 0, y: 0 };
+    let lastT = 0;
+
+    const ok = await frames(r, T.end * 1000, (ms, dtMs) => {
+      const t = ms / 1000;
+      const dt = Math.min(dtMs / 1000, 0.05) || 0.016;
+      const p = postAt(t);
+      const tau = Math.max(T.tc - t, 0);
+
+      // --- Inspiral (chirp) ---
+      if (T.orbits > 0 && t < T.tc + 0.02) {
+        const sep = 2.05 + 4.4 * Math.pow(tau / T.tc, 0.25);
+        const ph = -st.uC.value * Math.pow(tau, 0.625);
+        const close = clamp01((5.2 - sep) / 3.1); // 0 far, 1 touching
+        c.stars.forEach((s, i) => {
+          const sgn = i ? -1 : 1;
+          s.g.position.set(Math.cos(ph) * sep * 0.5 * sgn, 0, Math.sin(ph) * sep * 0.5 * sgn);
+          // tidal stretching along the line to the companion
+          s.body.rotation.set(0, -ph, 0);
+          s.body.scale.set(1 + 0.55 * close * close, 1 - 0.18 * close, 1 - 0.18 * close);
+          s.glow.scale.setScalar(4.6 + 2.6 * close);
+          // tidal streams from the far side and the bridge
+          if (close > 0.08) {
+            const n = Math.round(close * (weak ? 160 : coarse ? 260 : 420) * dt + Math.random());
+            for (let k = 0; k < n; k++) {
+              const side = Math.random() < 0.5 ? 1 : -1;
+              const ox = Math.cos(ph) * sgn * side * 1.1, oz = Math.sin(ph) * sgn * side * 1.1;
+              const tv = 2.6 + close * 2.5;
+              emit(c, 0, s.g.position.x + ox, (Math.random() - 0.5) * 0.25, s.g.position.z + oz,
+                -Math.sin(ph) * sgn * tv + ox * 0.6, (Math.random() - 0.5) * 0.3, Math.cos(ph) * sgn * tv + oz * 0.6, 1.5, 2.6 + Math.random() * 1.6, 1);
+            }
+          }
+        });
+        c.nsMat.uniforms.uHeat.value = close;
+        st.uWave.value = 0.75;
+      }
+      if (t >= T.tc + 0.02) c.stars.forEach((s) => { s.g.visible = false; });
+
+      // --- Merger flash ---
+      const fl = T.orbits > 0 || version === 'repeat' ? Math.exp(-Math.pow((t - T.tc) / (0.05 + 0.05 * (T.post / 1.85)), 2)) : 0;
+      c.flash.visible = fl > 0.01;
+      c.flash.scale.setScalar(3 + 20 * fl);
+      c.flash.material.opacity = fl * 0.9;
+      st.uExposure.value = 0.32 * fl;
+      st.uFringe.value = 2.5 * fl + 0.6 * Math.exp(-Math.max(p, 0) * 6) * (p > 0 ? 1 : 0);
+      c.bloom.strength = 0.85 + 1.8 * fl;
+
+      // --- Remnant: hot plasma, then a black hole inside a torus ---
+      if (p > -0.02) {
+        const blob = smooth(-0.02, 0.08, p) * (1 - smooth(0.35, 0.8, p));
+        c.plasma.forEach((m, i) => {
+          m.visible = blob > 0.01;
+          m.material.uniforms.uAlpha.value = blob * (i === 0 ? 0.75 : i === 1 ? 0.6 : 0.45);
+          m.material.uniforms.uTemp.value = 0.82 - 0.5 * smooth(0, 0.6, p) - i * 0.14;
+          m.material.uniforms.uTime.value = t;
+          const grow = 0.6 + 1.1 * easeOutCubic(p / 0.5);
+          m.scale.set(grow * (1.25 + i * 0.15), grow * 0.7, grow * (1.0 + i * 0.1));
+          m.rotation.y = t * (0.9 - i * 0.25);
+        });
+        const bh = smoother(0.12, 0.32, p);
+        c.hole.visible = bh > 0.01;
+        c.hole.scale.setScalar(0.62 * bh);
+        c.torus.visible = p > 0.08;
+        c.torus.material.uniforms.uAlpha.value = smooth(0.08, 0.3, p) * (1 - 0.6 * smooth(0.8, 1.1, p));
+        c.torus.material.uniforms.uTime.value = t;
+        c.torus.rotation.z = t * 0.6;
+        // the spiral debris arm, flung out just after contact
+        if (p > 0 && p < 0.3) {
+          const n = Math.round((weak ? 180 : coarse ? 300 : 480) * dt + Math.random());
+          for (let k = 0; k < n; k++) {
+            const a = t * 9 + (k % 2) * Math.PI + (Math.random() - 0.5) * 0.4;
+            const v = 3 + Math.random() * 3;
+            emit(c, 1, Math.cos(a) * 1.2, (Math.random() - 0.5) * 0.3, Math.sin(a) * 1.2,
+              Math.cos(a) * v - Math.sin(a) * v * 0.9, (Math.random() - 0.5) * 0.4, Math.sin(a) * v + Math.cos(a) * v * 0.9, 1.6, 2.6, 0.75);
+          }
+        }
+        // jets: a short gamma-ray burst along the poles
+        const jet = smooth(0.08, 0.2, p) * (1 - smooth(0.55, 0.85, p));
+        c.jetMat.uniforms.uAlpha.value = jet * 1.5;
+        c.jetMat.uniforms.uTime.value = t;
+        const jl = 1 + 9 * easeOutCubic((p - 0.08) / 0.45);
+        c.jets.forEach((j) => {
+          j.g.visible = jet > 0.01;
+          j.cone.scale.set(0.5 + 0.5 * jl / 10, jl, 0.5 + 0.5 * jl / 10);
+          j.lobe.position.y = jl * 0.98;
+          j.lobe.scale.setScalar(2.2 + jl * 0.55);
+          j.lobe.material.opacity = jet;
+        });
+        // kilonova: flattened shell, cooling from blue-white to red
+        const kp = clamp01((p - 0.06) / 0.94);
+        c.kilo.visible = kp > 0;
+        const R = 1.2 + 7.5 * easeOutCubic(kp);
+        c.kilo.scale.set(R, R * 0.62, R);
+        c.kiloMat.uniforms.uTemp.value = 1 - smoother(0.12, 0.95, p);
+        c.kiloMat.uniforms.uAlpha.value = 0.9 * smooth(0.12, 0.35, p) * (1 - 0.5 * smooth(0.6, 1.1, p));
+        c.kiloMat.uniforms.uTime.value = t;
+        if (kp > 0 && kp < 0.7) {
+          const n = Math.round((weak ? 200 : coarse ? 320 : 520) * dt + Math.random());
+          for (let k = 0; k < n; k++) {
+            const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, s2 = Math.sqrt(1 - u * u);
+            const v = 5 + Math.random() * 5;
+            emit(c, 2, 0, 0, 0, Math.cos(a) * s2 * v, u * v * 0.6, Math.sin(a) * s2 * v, 1.8, 2.0, 1);
+          }
+        }
+      }
+      st.uRing.value = p > 0 ? 1.4 * (1 - smooth(0.25, 0.7, p)) : 0;
+
+      // --- Particles ---
+      const kiloT = 1 - smoother(0.12, 0.95, p);
+      const pos = c.pGeo.attributes.position.array, col = c.pGeo.attributes.color.array, size = c.pGeo.attributes.size.array;
+      for (let i = 0; i < c.pool.length; i++) {
+        const q = c.pool[i];
+        if (!q.live) { size[i] = 0; continue; }
+        q.age += dt;
+        if (q.age > q.life) { q.live = false; size[i] = 0; continue; }
+        q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
+        if (q.kind === 0) { // tidal stream: curls with the orbit
+          const sw = 1.2 * dt; const cx = q.x, cz = q.z;
+          q.x = cx * Math.cos(sw) - cz * Math.sin(sw); q.z = cx * Math.sin(sw) + cz * Math.cos(sw);
+        }
+        const life = q.age / q.life, fade = (1 - life) * Math.min(1, q.age * 8);
+        pos[i * 3] = q.x; pos[i * 3 + 1] = q.y; pos[i * 3 + 2] = q.z;
+        let cr, cg, cb;
+        if (q.kind === 0) { cr = 0.65; cg = 0.82; cb = 1.0; } else {
+          const T2 = q.kind === 1 ? Math.max(0, q.heat - life * 0.6) : kiloT * (1 - life * 0.3);
+          const hot = clamp01(T2);
+          cr = 1.0; cg = lerp(0.25, 0.92, hot); cb = lerp(0.1, 0.95, hot * hot);
+        }
+        col[i * 3] = cr * fade; col[i * 3 + 1] = cg * fade; col[i * 3 + 2] = cb * fade;
+        size[i] = q.size;
+      }
+      c.pGeo.attributes.position.needsUpdate = true;
+      c.pGeo.attributes.color.needsUpdate = true;
+      c.pGeo.attributes.size.needsUpdate = true;
+
+      // --- Camera: slow orbit, push in to the merger, shake, pull back for the jets ---
+      const az = 0.5 + t * 0.32;
+      const elev = lerp(0.22, 0.42, smooth(0.1, 0.6, p));
+      // continue the dolly from the fly-in: the binary starts as a point of light
+      let dist = T.orbits > 0 ? lerp(34, 8.2, 1 - Math.pow(1 - clamp01(t / T.tc), 2.2)) : lerp(20, 9, easeOutCubic(t / 0.3));
+      if (p > 0) dist = lerp(8.2, 15.5, easeInOutCubic(p / 0.9));
+      dist *= fit;
+      const imp = p > 0 ? Math.exp(-p * 7) : 0;
+      shake.x = (Math.random() - 0.5) * 0.5 * imp; shake.y = (Math.random() - 0.5) * 0.5 * imp;
+      c.camera.position.set(Math.cos(az) * Math.cos(elev) * dist, Math.sin(elev) * dist, Math.sin(az) * Math.cos(elev) * dist);
+      c.camera.lookAt(shake.x, shake.y, 0);
+      c.camera.fov = 55 - 6 * fl;
+      c.camera.updateProjectionMatrix();
+
+      // screen-space centre and black-hole radius for the post pass
+      const v = new THREE.Vector3(0, 0, 0).project(c.camera);
+      st.uCenter.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5);
+      st.uScale.value = 1 / (dist * Math.tan((c.camera.fov * Math.PI) / 360)) * 3.2;
+      const holeR = c.hole.visible ? (c.hole.scale.x / (dist * Math.tan((c.camera.fov * Math.PI) / 360))) * 0.5 : 0;
+      st.uHole.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, holeR);
+      st.uTime.value = t;
+      st.uWave.value = T.orbits > 0 && t < T.tc ? 0.75 : 0;
+      c.sky.material.uniforms.uTime.value = t;
+      c.sky.material.uniforms.uFade.value = smooth(0, 0.7, t); // nebula comes up after the fly-in
+      c.nsMat.uniforms.uTime.value = t;
+      c.plasma.forEach((m) => { m.material.uniforms.uTime.value = t; });
+
+      c.composer.render(dt);
+      if (!shown) {
+        shown = true;
+        o.canvas.classList.add('on', 'fadein');
+      }
+      // Behind the opaque scene: put the page at Projects and plan the ejecta.
+      if (!placed && ms > 260) {
+        placed = true;
+        if (fromNav || Math.abs(sections.projects.getBoundingClientRect().top) > 4) arrive('projects');
+        flights = [];
+        const per = weak ? 12 : coarse ? 18 : 26;
+        cards.forEach((card, ci) => {
+          const b = card.getBoundingClientRect();
+          if (b.bottom < -40 || b.top > H + 40) { flights.push({ card: ci, offscreen: true }); return; }
+          const rgb = areaRGB[card.dataset.area] || '234,240,255';
+          for (let k = 0; k < per; k++) {
+            const a = Math.random() * Math.PI * 2, kick = (0.15 + Math.random() * 0.3) * Math.min(W, H);
+            flights.push({ card: ci, rgb, x0: W / 2, y0: H / 2, x1: W / 2 + Math.cos(a) * kick, y1: H / 2 + Math.sin(a) * kick * 0.7,
+              x2: b.left + 14 + Math.random() * Math.max(b.width - 28, 1), y2: b.top + 14 + Math.random() * Math.max(b.height - 28, 1),
+              delay: Math.random() * 0.18 + ci * 0.05, size: 5 + Math.random() * 7 });
+          }
+        });
+      }
+      // Settle: the scene fades, the ejecta fly into the cards.
+      if (t >= T.settle && flights) {
+        if (!leaving) {
+          leaving = true;
+          if (window.cosmos) window.cosmos.pause(false);
+          o.canvas.style.transitionDuration = Math.round((T.end - T.settle) * 700) + 'ms';
+          o.canvas.classList.add('leaving');
+          ej.classList.add('on');
+        }
+        const span = T.end - T.settle;
+        ejCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ejCtx.clearRect(0, 0, W, H);
+        ejCtx.globalCompositeOperation = 'lighter';
+        const arrived = new Set();
+        flights.forEach((f) => {
+          if (f.offscreen) { if (t >= T.settle + span * 0.6) arrived.add(f.card); return; }
+          const s = clamp01((t - T.settle - f.delay * span) / (span * 0.62));
+          if (s <= 0) return;
+          const k = easeInOutCubic(s), a1 = 1 - k;
+          const x = a1 * a1 * f.x0 + 2 * a1 * k * f.x1 + k * k * f.x2;
+          const y = a1 * a1 * f.y0 + 2 * a1 * k * f.y1 + k * k * f.y2;
+          const sz = f.size * (1.4 - 0.7 * s);
+          ejCtx.globalAlpha = Math.min(1, s * 6) * (1 - smooth(0.88, 1, s));
+          ejCtx.drawImage(dotSprite(f.rgb), x - sz, y - sz, sz * 2, sz * 2);
+          if (s > 0.9) arrived.add(f.card);
+        });
+        ejCtx.globalAlpha = 1;
+        arrived.forEach((ci) => revealCard(cards[ci]));
+      }
+      lastT = t;
+    });
+    void lastT;
     if (r.skipped) return;
     revealAll();
     endRun(r);
@@ -1102,9 +1509,19 @@
   // with reduced motion they just fade in.
   let mergerDone = false;
   const mergerMode = reduceMotion.matches || !webgl ? 'fade' : 'merger';
+  function mergerVersion() {
+    let seen = false;
+    try { seen = sessionStorage.getItem('cosmos-merger') === '1'; sessionStorage.setItem('cosmos-merger', '1'); } catch (e) { /* private mode */ }
+    return seen ? 'repeat' : MERGER_LENGTH;
+  }
+  function goProjects() {
+    mergerDone = true;
+    if (mergerMode === 'fade') { revealAll(); fadeTo('projects'); return; }
+    playMerger(mergerVersion(), true);
+  }
   if (projectList && cards.length) {
     projectList.classList.add(mergerMode === 'fade' ? 'nsm-fade' : 'nsm-pending');
-    // Starts when the cards cross the middle of the screen, from above or below.
+    // On scroll: starts when the cards cross the middle of the screen, from above or below.
     const tryMerger = () => {
       if (mergerDone || run) return;
       const box = projectList.getBoundingClientRect(), h = window.innerHeight;
@@ -1112,9 +1529,7 @@
       mergerDone = true;
       window.removeEventListener('scroll', onScroll);
       if (mergerMode === 'fade') { revealAll(); return; }
-      let seen = false;
-      try { seen = sessionStorage.getItem('cosmos-merger') === '1'; sessionStorage.setItem('cosmos-merger', '1'); } catch (e) { /* private mode */ }
-      playMerger(seen ? 'repeat' : MERGER_LENGTH);
+      playMerger(mergerVersion(), false);
     };
     let queued = false;
     const onScroll = () => {
@@ -1138,15 +1553,19 @@
       if (run) { skip(); return; } // a second click skips
       // Remember where we were so Back returns here.
       history.replaceState({ ...(history.state || {}), fxY: window.scrollY }, '');
+      if (name === 'projects') { goProjects(); return; } // has its own fade fallback
       if (reduceMotion.matches || !webgl) { pending = null; fadeTo(name); return; }
-      if (name === 'about') goAbout(); else goExperience();
+      if (name === 'about') goAbout();
+      else if (name === 'experience') goExperience();
+      else goWarp(name);
     };
   }
-  document.querySelectorAll('a[href="#about"]').forEach((a) => {
-    a.addEventListener('click', onClick('about'));
-  });
-  document.querySelectorAll('a[href="#experience"]').forEach((a) => {
-    a.addEventListener('click', onClick('experience'));
+  // Every in-page link to a section gets that section's transition.
+  ['home', 'about', 'projects', 'experience', 'contact'].forEach((name) => {
+    document.querySelectorAll(`a[href="#${name}"]`).forEach((a) => {
+      a.dataset.fx = name;
+      a.addEventListener('click', onClick(name));
+    });
   });
   // Start the snapshot on press, a little before the click lands.
   document.querySelectorAll('a[href="#about"], a[href="#experience"]').forEach((a) => {
@@ -1158,14 +1577,16 @@
         try { seen = sessionStorage.getItem('cosmos-journey') === '1'; } catch (err) { /* ignore */ }
         if (seen || sections.about.getBoundingClientRect().top <= window.innerHeight * 0.35) return;
       }
-      pending = { promise: capturePage(), y: window.scrollY, at: performance.now() };
+      if (cache && sameKey(cache.key)) return;
+      const key = { y: window.scrollY, w: window.innerWidth, h: window.innerHeight, v: domVersion };
+      pending = { promise: capturePage(), key };
       pending.promise.catch(() => { pending = null; });
     });
   });
 
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && run) skip(); });
   document.addEventListener('pointerdown', (e) => {
-    if (run && !e.target.closest('a[href="#about"], a[href="#experience"], .fx-skip')) skip();
+    if (run && !e.target.closest('a[data-fx], .fx-skip')) skip();
   }, true);
   // While a transition runs the page doesn't scroll. For the Projects merger
   // (which starts on scroll) a deliberate scroll after the first moment skips it.
@@ -1188,8 +1609,8 @@
         o.renderer.compile(o.bh.scene, o.bh.camera);
         const s = buildShip();
         o.renderer.compile(s.scene, s.camera);
-        const mg = buildMerger();
-        o.renderer.compile(mg.scene, mg.camera);
+        const cm = buildCinema();
+        o.renderer.compile(cm.scene, cm.camera);
       } catch (e) { /* falls back to a fade on click */ }
     }).catch(() => {});
   };

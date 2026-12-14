@@ -227,6 +227,8 @@ function initSpace() {
   particles = new THREE.Points(pg, new THREE.PointsMaterial({ size: 0.016, color: 0xffffff, transparent: true, opacity: 0.65 }));
   scene.add(particles);
 
+  addNebula();
+
   galaxyGroup = new THREE.Group();
   scene.add(galaxyGroup);
   const galaxies = coarsePointer ? 12 : 24;
@@ -248,6 +250,53 @@ function initSpace() {
 
   if (!reduceMotion) setInterval(addShootingStar, 14000);
   return true;
+}
+
+// Soft nebula clouds far behind everything. Their colour follows the section
+// in view, the same palette the transitions use, so the whole page reads as
+// one continuous piece of space.
+const nebulaPalette = [
+  [0.35, 0.3, 0.95], // home: violet-blue
+  [0.25, 0.85, 1.0], // about: cyan
+  [1.0, 0.35, 0.8],  // projects: magenta
+  [0.35, 0.55, 1.0], // experience: blue
+  [1.0, 0.72, 0.35], // contact: amber
+];
+let nebula = [];
+function nebulaTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const x = c.getContext('2d');
+  for (let i = 0; i < 26; i++) {
+    const px = 128 + (Math.random() - 0.5) * 140, py = 128 + (Math.random() - 0.5) * 140, r = 30 + Math.random() * 70;
+    const g = x.createRadialGradient(px, py, 0, px, py, r);
+    g.addColorStop(0, 'rgba(255,255,255,0.18)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  }
+  const fade = x.createRadialGradient(128, 128, 60, 128, 128, 128);
+  fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
+  x.globalCompositeOperation = 'destination-out';
+  x.fillStyle = fade; x.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(c);
+}
+function addNebula() {
+  const count = coarsePointer ? 3 : 5;
+  for (let i = 0; i < count; i++) {
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: nebulaTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.16,
+    }));
+    m.position.set((Math.random() - 0.5) * 50, (Math.random() - 0.5) * 30, -30 - Math.random() * 30);
+    m.scale.setScalar(26 + Math.random() * 22);
+    m.userData.offset = i * 0.13;
+    scene.add(m);
+    nebula.push(m);
+  }
+}
+function nebulaColour(progress, target) {
+  const f = Math.min(Math.max(progress, 0), 0.9999) * (nebulaPalette.length - 1);
+  const i = Math.floor(f), k = f - i;
+  const a = nebulaPalette[i], b = nebulaPalette[i + 1];
+  target.setRGB(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
 }
 
 function addGalaxy() {
@@ -362,6 +411,10 @@ function render() {
 
   particles.rotation.y = -mouseX * 0.08 + t * 0.006 + scrollEase * 0.6;
   particles.rotation.x = -mouseY * 0.08 + t * 0.002;
+  nebula.forEach((m) => {
+    nebulaColour(scrollEase + m.userData.offset * 0.5 - 0.05, m.material.color);
+    m.material.rotation = t * 0.01 + m.userData.offset * 10;
+  });
   galaxyGroup.rotation.y = -mouseX * 0.03 + t * 0.004;
   galaxyGroup.rotation.x = -mouseY * 0.03 + t * 0.002;
   galaxyGroup.children.forEach((g) => { g.rotation.z += g.userData.spin * speed; });
@@ -393,6 +446,23 @@ function loop() {
 window.cosmos = {
   three: null, // set below: resolves when Three.js has loaded
   pause(on) { spacePaused = on; },
+  // A random star of the background, as a point on screen (0..1, y up),
+  // away from the edges and from the wireframe shapes.
+  randomStar() {
+    if (!particles || !camera) return null;
+    const pos = particles.geometry.attributes.position;
+    const v = new THREE.Vector3();
+    const avoid = [shape, tesseract, torus].map((m) => m.position.clone().project(camera));
+    particles.updateMatrixWorld();
+    for (let tries = 0; tries < 400; tries++) {
+      const i = Math.floor(Math.random() * pos.count);
+      v.fromBufferAttribute(pos, i).applyMatrix4(particles.matrixWorld).project(camera);
+      if (v.z > 1 || Math.abs(v.x) > 0.7 || Math.abs(v.y) > 0.6) continue;
+      if (avoid.some((a) => Math.hypot(a.x - v.x, a.y - v.y) < 0.45)) continue;
+      return { x: v.x * 0.5 + 0.5, y: v.y * 0.5 + 0.5 };
+    }
+    return null;
+  },
   drawSpace(ctx, w, h) {
     if (!renderer) return false;
     render();
