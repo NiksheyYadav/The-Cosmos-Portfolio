@@ -27,6 +27,10 @@ Either replace `assets/Nikshey_Yadav_Resume.pdf` with a new file of the same nam
 - Every transition can be skipped (Skip button, Esc or a click). With reduced motion it is a plain fade, and there is no intro.
 - Three.js loads after the page; the transitions live in `transitions.js`.
 
+## Project links
+
+Every "Try it" button points at the project's working URL today, and each card knows its own `nikshey.xyz` domain. When a domain goes live, add its key to `LIVE_PROJECT_DOMAINS` near the top of `script.js` (for example `['clipr', 'neuroscan']`) and that button switches to the domain.
+
 ## Layout
 
 - `index.html`, `style.css`, `script.js`: the page

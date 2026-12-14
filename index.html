@@ -101,116 +101,175 @@
         </ul>
       </div>
 
-      <ol class="projects" role="list">
-        <li class="project featured" data-area="health">
-          <span class="dot dot-health" aria-hidden="true"></span>
-          <div class="project-body">
-            <h3>NeuroScan</h3>
-            <p>A web app that analyses MRI, CT and X-ray scans to flag possible tumours and fractures, with a database of past scans.</p>
-            <p class="stack">Python, deep learning, Neon Postgres, Render</p>
-          </div>
-          <div class="project-links">
-            <a href="https://neuroscan-ai-jbcf.onrender.com" target="_blank" rel="noopener">Live app</a>
-            <p class="link-note">Free hosting: the first load can take up to a minute.</p>
-          </div>
-        </li>
-        <li class="project featured" data-area="agent">
-          <span class="dot dot-agent" aria-hidden="true"></span>
-          <div class="project-body">
-            <h3>Project Atlas</h3>
-            <p>An AI job-application assistant: it reads your resume, finds and ranks matching jobs, and tailors the resume for each one to get past ATS filters.</p>
-            <p class="stack">Next.js, TypeScript, PostgreSQL, multi-agent</p>
-          </div>
-          <div class="project-links">
-            <a href="https://github.com/NiksheyYadav/autoapply" target="_blank" rel="noopener">Code</a>
-          </div>
-        </li>
-        <li class="project featured" data-area="health">
-          <span class="dot dot-health" aria-hidden="true"></span>
-          <div class="project-body">
-            <h3>HemaLens (Biomarkly)</h3>
-            <p>Upload a blood report and get each marker explained, with ML models, SHAP explanations of what drove each result, and audio summaries in Indian languages.</p>
-            <p class="stack">Next.js, FastAPI, XGBoost, LightGBM, SHAP, AWS S3, Sarvam AI</p>
-          </div>
-          <div class="project-links">
-            <a href="https://biomarkly.vercel.app" target="_blank" rel="noopener">Live app</a>
-            <a href="https://github.com/NiksheyYadav/haemol" target="_blank" rel="noopener">Code</a>
-          </div>
-        </li>
-        <li class="project" data-area="health">
-          <span class="dot dot-health" aria-hidden="true"></span>
-          <div class="project-body">
-            <h3>Mediverse</h3>
-            <p>A multimodal AI system that analyses medical images and gives preliminary diagnostic insights in seconds.</p>
-            <p class="stack">Computer vision, deep learning</p>
-          </div>
-          <div class="project-links">
-            <a href="https://mediverse.vercel.app" target="_blank" rel="noopener">Live app</a>
-          </div>
-        </li>
-        <li class="project" data-area="agent">
-          <span class="dot dot-agent" aria-hidden="true"></span>
-          <div class="project-body">
-            <h3>apple-health-mcp</h3>
+      <div class="projects">
+        <ol class="product-grid" role="list">
+          <li class="project product" data-area="health" data-key="neuroscan">
+            <div class="pv"><img src="assets/projects/neuroscan.webp" alt="NeuroScan's sign-in screen: AI-assisted reading for MRI and X-ray imaging" width="800" height="500" loading="lazy" decoding="async"></div>
+            <div class="product-body">
+              <h3><span class="dot dot-health" aria-hidden="true"></span>NeuroScan</h3>
+              <p class="hook">A second pair of eyes for MRI and X-ray scans.</p>
+              <p>Upload a scan and a trained deep-learning model flags a possible brain tumour on MRI or a fracture on X-ray, with a confidence score. Every result lands in the patient's report history.</p>
+              <ul class="perks"><li>Brain tumour detection (MRI)</li><li>Fracture detection (X-ray)</li><li>Doctor and patient accounts</li></ul>
+              <div class="product-cta">
+                <a class="btn btn-primary try" href="https://neuroscan-ai-jbcf.onrender.com" data-domain="https://neuroscan.nikshey.xyz" target="_blank" rel="noopener">Try it<span class="sr-only">: NeuroScan</span></a>
+                <span class="try-host">neuroscan-ai-jbcf.onrender.com</span>
+              </div>
+              <p class="link-note">Free hosting: the first load can take up to a minute.</p>
+            </div>
+          </li>
+          <li class="project product" data-area="health" data-key="biomarkly">
+            <div class="pv"><img src="assets/projects/biomarkly.webp" alt="Biomarkly's home page: biomarker intelligence for clearer blood report decisions" width="800" height="500" loading="lazy" decoding="async"></div>
+            <div class="product-body">
+              <h3><span class="dot dot-health" aria-hidden="true"></span>Biomarkly</h3>
+              <p class="hook">Your blood report, finally in plain words.</p>
+              <p>Drop in a PDF, a photo, pasted text or the values by hand. Biomarkly turns a noisy lab report into a patient-friendly summary you review first, and can read it out to you.</p>
+              <ul class="perks"><li>5 specialist models: anemia, diabetes, kidney, liver, thyroid</li><li>Voice summaries in 10 languages</li><li>Edit the values before any analysis</li></ul>
+              <div class="product-cta">
+                <a class="btn btn-primary try" href="https://biomarkly.vercel.app" data-domain="https://biomarkly.nikshey.xyz" target="_blank" rel="noopener">Try it<span class="sr-only">: Biomarkly</span></a>
+                <a class="code-link" href="https://github.com/NiksheyYadav/haemol" target="_blank" rel="noopener">Code</a>
+                <span class="try-host">biomarkly.vercel.app</span>
+              </div>
+            </div>
+          </li>
+          <li class="project product" data-area="agent" data-key="clipr">
+            <div class="pv pv-term" aria-hidden="true"><div class="tb"><i></i><i></i><i></i></div><pre><b>$</b> pip install clipr-yt
+<b>$</b> clipr https://youtu.be/VIDEO_ID
+<b>$</b> clipr URL -a          <em># audio only (MP3)</em>
+<b>$</b> clipr playlist URL    <em># whole playlist</em>
+<b>$</b> clipr paste           <em># the link you just copied</em></pre></div>
+            <div class="product-body">
+              <h3><span class="dot dot-agent" aria-hidden="true"></span>Clipr</h3>
+              <p class="hook">Grab any video. Instantly.</p>
+              <p>One command saves video or audio from YouTube and 1000+ other sites: Instagram, X, TikTok, Vimeo, Reddit and more. Whole playlists, MP3s, a text file of links, or whatever is on your clipboard.</p>
+              <ul class="perks"><li>pip install clipr-yt</li><li>Best quality by default, or cap it</li><li>clipr doctor checks your setup</li></ul>
+              <div class="product-cta">
+                <a class="btn btn-primary try" href="https://pypi.org/project/clipr-yt/" data-domain="https://clipr.nikshey.xyz" target="_blank" rel="noopener">Install from PyPI<span class="sr-only">: Clipr</span></a>
+                <a class="code-link" href="https://github.com/NiksheyYadav/Clipr" target="_blank" rel="noopener">Code</a>
+                <span class="try-host">pypi.org/project/clipr-yt</span>
+              </div>
+            </div>
+          </li>
+          <li class="project product" data-area="agent" data-key="echocue">
+            <div class="pv pv-overlay" aria-hidden="true">
+              <div class="ov-win"><div class="ov-bar"><span>EchoCue</span><i></i></div>
+                <div class="ov-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <div class="ov-line"><b>Heard</b><span></span><span class="short"></span></div>
+                <div class="ov-line ans"><b>Answer</b><span></span><span></span><span class="short"></span></div>
+              </div>
+            </div>
+            <div class="product-body">
+              <h3><span class="dot dot-agent" aria-hidden="true"></span>EchoCue</h3>
+              <p class="hook">Hears them. Writes your answer.</p>
+              <p>A small always-on-top overlay that listens to what your computer plays, transcribes it on your own machine with faster-whisper, and streams an answer from an NVIDIA NIM model. Made for practice sessions and your own meetings.</p>
+              <ul class="perks"><li>Windows, macOS and Linux</li><li>Speech-to-text stays local</li><li>Uses your NVIDIA GPU when it can</li></ul>
+              <div class="product-cta">
+                <a class="btn btn-primary try" href="https://niksheyyadav.github.io/echocue/" data-domain="https://echocue.nikshey.xyz" target="_blank" rel="noopener">Download<span class="sr-only">: EchoCue</span></a>
+                <a class="code-link" href="https://github.com/NiksheyYadav/echocue" target="_blank" rel="noopener">Code</a>
+                <span class="try-host">niksheyyadav.github.io/echocue</span>
+              </div>
+            </div>
+          </li>
+          <li class="project product" data-area="agent" data-key="auditpilot">
+            <div class="pv pv-audit" aria-hidden="true">
+              <div class="au-url"><i></i>https://your-site.com</div>
+              <div class="au-row"><span>SEO</span><b style="--w:82%"></b></div>
+              <div class="au-row"><span>Accessibility</span><b style="--w:64%"></b></div>
+              <div class="au-row"><span>Security</span><b style="--w:73%"></b></div>
+              <div class="au-row"><span>Performance</span><b style="--w:58%"></b></div>
+              <div class="au-ai">Local LLM: explains, ranks the fixes, answers questions</div>
+            </div>
+            <div class="product-body">
+              <h3><span class="dot dot-agent" aria-hidden="true"></span>AuditPilot</h3>
+              <p class="hook">A website audit that explains itself.</p>
+              <p>Enter a URL. Deterministic checks score SEO, accessibility, security and performance with evidence, then a local open-source LLM explains the results, ranks the fixes and answers your follow-up questions. No cloud, no API keys.</p>
+              <ul class="perks"><li>Tools find the facts, the LLM only explains</li><li>Runs on Ollama on your machine</li><li>History and side-by-side compare</li></ul>
+              <div class="product-cta">
+                <a class="btn btn-primary try" href="https://github.com/NiksheyYadav/AuditPilot" data-domain="https://auditpilot.nikshey.xyz" target="_blank" rel="noopener">Run it yourself<span class="sr-only">: AuditPilot</span></a>
+                <span class="try-host">One setup script for Windows, macOS and Linux</span>
+              </div>
+            </div>
+          </li>
+          <li class="project product" data-area="agent" data-key="atlas">
+            <div class="pv pv-flow" aria-hidden="true">
+              <span>Resume</span><i></i><span>Find jobs</span><i></i><span>Rank</span><i></i><span>Tailor</span><i></i><span>Apply</span><i></i><span>Track</span>
+            </div>
+            <div class="product-body">
+              <h3><span class="dot dot-agent" aria-hidden="true"></span>Project Atlas</h3>
+              <p class="hook">Your job search, run by a team of AI agents.</p>
+              <p>Atlas reads your resume, finds and ranks the jobs that fit you, tailors an ATS-friendly resume for each one and keeps track of every application, so you spend your time on interviews, not forms.</p>
+              <ul class="perks"><li>Resume parsing</li><li>Job matching and ranking</li><li>A tailored resume per job</li></ul>
+              <div class="product-cta">
+                <a class="btn btn-primary try" href="https://github.com/NiksheyYadav/autoapply" data-domain="https://atlas.nikshey.xyz" target="_blank" rel="noopener">See the code<span class="sr-only">: Project Atlas</span></a>
+                <span class="try-host">github.com/NiksheyYadav/autoapply</span>
+              </div>
+            </div>
+          </li>
+          <li class="project product" data-area="agent" data-key="linalgkit">
+            <div class="pv pv-term pv-code" aria-hidden="true"><div class="tb"><i></i><i></i><i></i></div><pre><em>import</em> numpy <em>as</em> np
+<em>import</em> LinAlgKit <em>as</em> lk
+
+A = lk.Matrix.from_numpy(np.array([[1., 2.], [3., 4.]]))
+B = lk.Matrix.identity(2)
+
+print((A + B).to_numpy())
+print(A.determinant())</pre></div>
+            <div class="product-body">
+              <h3><span class="dot dot-agent" aria-hidden="true"></span>LinAlgKit</h3>
+              <p class="hook">Linear algebra in Python, without the clutter.</p>
+              <p>A lightweight, NumPy-powered toolkit with a clean matrix API: build, add, multiply, transpose, trace and determinant, with one-call conversion to and from NumPy. It also ships deep-learning maths and Numba acceleration.</p>
+              <ul class="perks"><li>pip install LinAlgKit</li><li>int, float32 and float64 matrices</li><li>Plays well with NumPy</li></ul>
+              <div class="product-cta">
+                <a class="btn btn-primary try" href="https://scicomputeorg.github.io/LinAlgKit/" data-domain="https://linalgkit.nikshey.xyz" target="_blank" rel="noopener">Read the docs<span class="sr-only">: LinAlgKit</span></a>
+                <a class="code-link" href="https://github.com/SciComputeOrg/LinAlgKit" target="_blank" rel="noopener">Code</a>
+                <span class="try-host">scicomputeorg.github.io/LinAlgKit</span>
+              </div>
+            </div>
+          </li>
+          <li class="project product" data-area="health" data-key="mediverse">
+            <div class="pv pv-chain" aria-hidden="true">
+              <div class="ch-blocks"><i></i><i></i><i></i><i></i></div>
+              <div class="ch-btn">Connect your wallet</div>
+            </div>
+            <div class="product-body">
+              <h3><span class="dot dot-health" aria-hidden="true"></span>Mediverse</h3>
+              <p class="hook">Hospital transactions, on-chain.</p>
+              <p>A Web3 app for hospital transactions. Connect your crypto wallet in Chrome and get started.</p>
+              <ul class="perks"><li>Wallet sign-in</li><li>Runs in Chrome</li></ul>
+              <div class="product-cta">
+                <a class="btn btn-primary try" href="https://mediverse.vercel.app" data-domain="https://mediverse.nikshey.xyz" target="_blank" rel="noopener">Try it<span class="sr-only">: Mediverse</span></a>
+                <span class="try-host">mediverse.vercel.app</span>
+              </div>
+            </div>
+          </li>
+        </ol>
+
+        <h3 class="more-title">Also built</h3>
+        <ul class="more-grid" role="list">
+          <li class="project mini" data-area="agent">
+            <h4><span class="dot dot-agent" aria-hidden="true"></span>apple-health-mcp</h4>
             <p>A self-hosted MCP server that lets Claude query your Apple Health data. It runs free on Cloudflare, syncs nightly from an iOS Shortcut and has 11 query tools.</p>
-            <p class="stack">TypeScript, Cloudflare Workers, D1, MCP</p>
-          </div>
-          <div class="project-links">
             <a href="https://github.com/NiksheyYadav/apple-health-mcp" target="_blank" rel="noopener">Code</a>
-          </div>
-        </li>
-        <li class="project" data-area="agent">
-          <span class="dot dot-agent" aria-hidden="true"></span>
-          <div class="project-body">
-            <h3>scratch-coder</h3>
+          </li>
+          <li class="project mini" data-area="agent">
+            <h4><span class="dot dot-agent" aria-hidden="true"></span>scratch-coder</h4>
             <p>A coding agent written in Python that runs on models served through the NVIDIA NIM API.</p>
-            <p class="stack">Python, NVIDIA NIM, agents</p>
-          </div>
-          <div class="project-links">
             <a href="https://github.com/NiksheyYadav/scratch-coder" target="_blank" rel="noopener">Code</a>
-          </div>
-        </li>
-        <li class="project" data-area="agent">
-          <span class="dot dot-agent" aria-hidden="true"></span>
-          <div class="project-body">
-            <h3>EchoCue</h3>
-            <p>A Windows overlay for meetings: it turns speech into text on your own machine and drafts replies with NVIDIA NIM models.</p>
-            <p class="stack">Python, local speech-to-text, NVIDIA NIM</p>
-          </div>
-          <div class="project-links">
-            <a href="https://niksheyyadav.github.io/echocue/" target="_blank" rel="noopener">Website</a>
-            <a href="https://github.com/NiksheyYadav/echocue" target="_blank" rel="noopener">Code</a>
-          </div>
-        </li>
-        <li class="project" data-area="research">
-          <span class="dot dot-research" aria-hidden="true"></span>
-          <div class="project-body">
-            <h3>HERAM</h3>
+          </li>
+          <li class="project mini" data-area="research">
+            <h4><span class="dot dot-research" aria-hidden="true"></span>HERAM</h4>
             <p>A framework for tracing where and why large language models hallucinate, written up as a paper and shared on ResearchGate.</p>
-            <p class="stack">LLM evaluation, research</p>
-          </div>
-        </li>
-        <li class="project" data-area="research">
-          <span class="dot dot-research" aria-hidden="true"></span>
-          <div class="project-body">
-            <h3>Predicting traffic congestion</h3>
+          </li>
+          <li class="project mini" data-area="research">
+            <h4><span class="dot dot-research" aria-hidden="true"></span>Predicting traffic congestion</h4>
             <p>A research paper in progress on forecasting traffic with a spatio-temporal graph network on the PEMS04 road-sensor dataset.</p>
-            <p class="stack">PyTorch, graph neural networks</p>
-          </div>
-        </li>
-        <li class="project" data-area="research">
-          <span class="dot dot-research" aria-hidden="true"></span>
-          <div class="project-body">
-            <h3>Blockchain for threat intelligence</h3>
+          </li>
+          <li class="project mini" data-area="research">
+            <h4><span class="dot dot-research" aria-hidden="true"></span>Blockchain for threat intelligence</h4>
             <p>A paper combining Isolation Forest anomaly detection with a distributed ledger so teams can share cyber-threat data they can verify.</p>
-            <p class="stack">Python, Isolation Forest, blockchain</p>
-          </div>
-          <div class="project-links">
-            <a href="https://www.researchgate.net/publication/398669935_AI-Enhanced_Blockchain_for_Cybersecurity_Threat_Intelligence_Sharing_An_Integrated_Approach_Using_Isolation_Forest_and_Distributed_Ledger_Technology" target="_blank" rel="noopener">Paper</a>
-            <a href="https://github.com/NiksheyYadav/cyber-research" target="_blank" rel="noopener">Code</a>
-          </div>
-        </li>
-      </ol>
+            <span class="mini-links"><a href="https://www.researchgate.net/publication/398669935_AI-Enhanced_Blockchain_for_Cybersecurity_Threat_Intelligence_Sharing_An_Integrated_Approach_Using_Isolation_Forest_and_Distributed_Ledger_Technology" target="_blank" rel="noopener">Paper</a> <a href="https://github.com/NiksheyYadav/cyber-research" target="_blank" rel="noopener">Code</a></span>
+          </li>
+        </ul>
+      </div>
       <p class="more-work">More on <a href="https://github.com/NiksheyYadav" target="_blank" rel="noopener">GitHub</a>, including Sentry, a multimodal stress and mood detector from face and posture, and sysight, a Windows system manager.</p>
     </section>
 
