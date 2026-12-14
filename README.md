@@ -6,6 +6,8 @@ Plain static files, no build step. Open `index.html` or serve the folder with an
 
 ## Updating the resume
 
+The PDF is generated from `assets/resume-source.html` (print it to PDF, A4, one page). Edit the HTML, re-print, and replace the PDF.
+
 Every Resume button reads one constant at the top of `script.js`:
 
 ```js
