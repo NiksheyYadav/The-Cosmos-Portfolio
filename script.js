@@ -102,24 +102,9 @@ if (!coarsePointer && !reduceMotion) {
 }
 
 // ---------------- Section signatures ----------------
-// Projects drift in like bodies settling into orbit, the skills list draws
-// its constellation, the contact beacon pulses while it is on screen.
+// The skills list draws its constellation and the contact beacon pulses
+// while it is on screen. (Projects: see the merger in transitions.js.)
 if (!reduceMotion && 'IntersectionObserver' in window) {
-  const root = document.documentElement;
-  root.classList.add('orbit');
-  const cards = [...document.querySelectorAll('.project')];
-  cards.forEach((c, i) => c.style.setProperty('--side', i % 2 ? 1 : -1));
-  const cardObserver = new IntersectionObserver((entries) => {
-    let k = 0;
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      entry.target.style.setProperty('--delay', (k++ * 90) + 'ms');
-      entry.target.classList.add('in');
-      cardObserver.unobserve(entry.target);
-    });
-  }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
-  cards.forEach((c) => cardObserver.observe(c));
-
   const beacon = document.querySelector('.beacon');
   if (beacon) {
     new IntersectionObserver(([entry]) => beacon.classList.toggle('live', entry.isIntersecting)).observe(beacon);

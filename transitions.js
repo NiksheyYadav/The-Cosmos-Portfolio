@@ -209,6 +209,7 @@
     root.classList.remove('fx-running');
     skipBtn.classList.remove('on');
     run = null;
+    if (window.cosmosTryMerger) setTimeout(window.cosmosTryMerger, 0);
   }
   function skip() {
     const r = run;
@@ -754,6 +755,378 @@
     endRun(r);
   }
 
+  // ---------------- Projects: binary neutron star merger ----------------
+  // Plays once when the Projects section comes into view, in a layer behind
+  // the page text and in front of the starfield:
+  //   inspiral (chirp: separation ~ tau^(1/4), phase ~ tau^(5/8))
+  //   -> gravitational waves rippling the background stars, emitted at the
+  //      retarded time so they spiral outward with rising frequency
+  //   -> merger flash -> black hole with an inclined accretion disk,
+  //      twin jets (short gamma-ray burst), a kilonova that cools from
+  //      blue-white to deep red, the ripples ringing down
+  //   -> ejecta fly out and settle into the project cards.
+  //
+  // Two lengths were built and compared (see README): MERGER_LENGTH picks
+  // the first-visit version. Later visits get REPEAT, about 1 s.
+  const MERGER_LENGTH = '5s'; // '5s' or '3s'
+  const MERGER = {
+    '5s': { tc: 1.9, orbits: 5, remnant: [1.95, 2.45], jet: [1.95, 2.15, 2.75, 3.15], jetLen: 1.7,
+      kilo: [1.95, 4.3], cool: [2.05, 4.1], ring: 0.38, ejecta: [3.05, 4.55], stagger: 0.45, fade: [4.5, 5.0], end: 5.0 },
+    '3s': { tc: 1.0, orbits: 3, remnant: [1.05, 1.3], jet: [1.05, 1.15, 1.45, 1.7], jetLen: 1.4,
+      kilo: [1.05, 2.45], cool: [1.1, 2.3], ring: 0.25, ejecta: [1.75, 2.65], stagger: 0.3, fade: [2.6, 3.0], end: 3.0 },
+    repeat: { tc: 0.05, orbits: 0, remnant: [0.08, 0.3], jet: [0.06, 0.12, 0.3, 0.5], jetLen: 1.1,
+      kilo: [0.06, 0.9], cool: [0.1, 0.85], ring: 0.18, ejecta: [0.25, 0.8], stagger: 0.12, fade: [0.8, 1.05], end: 1.05 },
+  };
+
+  const nsmVertex = bhVertex;
+  const nsmFragment = `
+    precision highp float;
+    uniform sampler2D uTex;
+    uniform vec2 uAspect, uCenter;
+    uniform float uU, uTime, uTc, uT0, uC, uWaveA, uRing, uStars, uFlash;
+    uniform float uRemnant, uJet, uJetLen, uKilo, uKiloA, uKiloT;
+    varying vec2 vUv;
+
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float noise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+    float fbm(vec2 p) { return 0.55 * noise(p) + 0.3 * noise(p * 2.1 + 3.1) + 0.15 * noise(p * 4.3 + 7.7); }
+
+    // Orbital phase before merger, from the leading-order chirp.
+    float orbPhase(float tau) { return -uC * pow(max(tau, 0.0), 0.625); }
+
+    // Blackbody-ish ramp: 1 = hot blue-white, 0 = cool deep red.
+    vec3 temp(float T) {
+      vec3 c = mix(vec3(0.55, 0.1, 0.06), vec3(0.95, 0.38, 0.14), smoothstep(0.0, 0.25, T));
+      c = mix(c, vec3(1.0, 0.68, 0.32), smoothstep(0.2, 0.45, T));
+      c = mix(c, vec3(1.0, 0.95, 0.86), smoothstep(0.45, 0.7, T));
+      return mix(c, vec3(0.76, 0.87, 1.0), smoothstep(0.7, 1.0, T));
+    }
+
+    void main() {
+      vec2 p = (vUv - uCenter) * uAspect;
+      vec2 q = p / uU;                     // 1 = half the shorter side
+      float r = max(length(q), 1e-4);
+      vec2 dir = q / r;
+      float th = atan(q.y, q.x);
+
+      // Gravitational waves: quadrupole pattern, phase taken at the retarded time.
+      float tret = uTime - r / 1.5;
+      float tau = uTc - tret;
+      float h = 0.0;
+      if (tret > uT0) {
+        if (tau > 0.0) {
+          float a = pow(max(tau / max(uTc - uT0, 0.05), 0.04), -0.25);
+          h = uWaveA * min(a, 3.0) * cos(2.0 * th - 2.0 * orbPhase(tau)) * smoothstep(0.0, 0.3, tret - uT0);
+        } else {
+          // ringdown: high frequency, fast decay
+          h = uRing * exp(tau / 0.22) * cos(2.0 * th + 2.0 * orbPhase(0.0) + 42.0 * tau);
+        }
+      }
+      h /= (1.0 + 1.2 * r);
+      vec2 src = vUv + dir * h * 0.026 / uAspect;
+      vec3 col = texture2D(uTex, clamp(src, 0.0, 1.0)).rgb * (1.0 + 0.35 * h);
+      // a faint sheen on the crests so the spiral reads between sparse stars
+      col += vec3(0.32, 0.48, 0.95) * 0.05 * max(h, 0.0) * smoothstep(0.08, 0.3, r);
+
+      // Kilonova: blue polar lobes early, a lumpy red-orange cloud as it cools.
+      if (uKiloA > 0.0) {
+        float R = max(uKilo, 1e-3);
+        float lump = 0.65 + 0.7 * fbm(q * 5.0 / R + uTime * 0.15);
+        float cloud = exp(-pow(length(q * vec2(1.0, 1.4)) / R, 2.0)) * lump;
+        float polar = exp(-pow(length(q * vec2(2.4, 0.85)) / R, 2.0)) * smoothstep(0.35, 0.9, uKiloT);
+        vec3 kc = temp(uKiloT) * cloud + vec3(0.7, 0.85, 1.0) * polar * 0.8;
+        col = mix(col, kc, clamp(cloud * uKiloA * 0.55, 0.0, 0.85)) + kc * uKiloA * 0.45;
+      }
+
+      // Remnant: black hole seen at a steep angle, with an accretion disk.
+      if (uRemnant > 0.0) {
+        float rs = 0.085 * uRemnant;      // shadow radius on screen
+        float cosi = 0.27;
+        vec2 dq = vec2(q.x, q.y / cosi);  // disk plane coordinates
+        float rho = length(dq);
+        float rin = rs * 1.15, rout = rs * 4.2;
+        float spin = atan(dq.y, dq.x) - uTime * 2.5 / max(rho / rs, 0.6);
+        float disk = smoothstep(rin, rin * 1.15, rho) * (1.0 - smoothstep(rout * 0.55, rout, rho)) * pow(rin / max(rho, 1e-3), 1.4);
+        disk *= 0.6 + 0.6 * noise(vec2(spin * 3.0, log(rho + 1e-3) * 6.0));
+        float doppler = 1.0 + 0.7 * (-dq.x / max(rho, 1e-3));
+        vec3 dcol = mix(vec3(1.0, 0.55, 0.2), vec3(1.0, 0.93, 0.8), smoothstep(rout * 0.6, rin, rho)) * disk * doppler * 1.5 * uRemnant;
+        bool front = q.y < 0.0;
+        if (!front) col += dcol;                                  // far side, behind the hole
+        col *= smoothstep(rs * 0.97, rs * 1.03, r);               // shadow
+        if (front) col += dcol;                                   // near side, in front
+        float arc = exp(-pow((r - rs * 1.12) / (rs * 0.09), 2.0)) * (q.y > 0.0 ? 1.0 : 0.45);
+        col += vec3(1.0, 0.86, 0.62) * arc * 0.9 * uRemnant;      // lensed far side of the disk
+      }
+
+      // Twin jets along the poles; the one coming towards us is brighter.
+      if (uJet > 0.0) {
+        float along = abs(q.y), w = 0.012 + 0.045 * along;
+        float beam = exp(-pow(q.x / w, 2.0)) * (1.0 - smoothstep(uJetLen * 0.65, uJetLen, along)) * smoothstep(0.02, 0.09, along);
+        beam *= 0.75 + 0.25 * sin(along * 38.0 - uTime * 34.0);
+        vec3 jc = mix(vec3(0.62, 0.55, 1.0), vec3(0.88, 0.95, 1.0), exp(-pow(q.x / (w * 0.4), 2.0)));
+        col += jc * beam * uJet * (q.y > 0.0 ? 1.6 : 0.7);
+      }
+
+      // The two neutron stars before they touch.
+      if (uStars > 0.0) {
+        float t2 = max(uTc - uTime, 0.0);
+        float sep = 0.62 * pow(t2 / max(uTc - uT0, 0.05), 0.25) + 0.035;
+        float ph = orbPhase(t2);
+        vec2 s1 = 0.5 * sep * vec2(cos(ph), sin(ph) * 0.55);
+        float d1 = length(q - s1), d2 = length(q + s1);
+        vec2 ab = 2.0 * s1;
+        float tt = clamp(dot(q + s1, ab) / max(dot(ab, ab), 1e-5), 0.0, 1.0);
+        float bridge = exp(-pow(length(q + s1 - ab * tt) / 0.03, 2.0)) * smoothstep(0.25, 0.05, sep);
+        float g = exp(-pow(d1 / 0.016, 2.0)) * 2.2 + exp(-pow(d2 / 0.016, 2.0)) * 2.2
+                + exp(-pow(d1 / 0.07, 2.0)) * 0.5 + exp(-pow(d2 / 0.07, 2.0)) * 0.5 + bridge * 0.8;
+        col += vec3(0.86, 0.92, 1.0) * g * uStars;
+      }
+
+      // Merger flash.
+      if (uFlash > 0.0) {
+        col += vec3(1.0, 0.97, 0.92) * uFlash * (exp(-pow(r / 0.12, 2.0)) * 3.0 + exp(-pow(r / 0.9, 2.0)) * 0.55 + 0.12);
+      }
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `;
+
+  const pointsVertex = `
+    attribute float size;
+    attribute vec3 tint;
+    attribute float alpha;
+    varying vec3 vTint;
+    varying float vAlpha;
+    uniform float uPx;
+    void main() {
+      vTint = tint; vAlpha = alpha;
+      gl_PointSize = size * uPx;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `;
+  const pointsFragment = `
+    precision mediump float;
+    varying vec3 vTint;
+    varying float vAlpha;
+    void main() {
+      float d = length(gl_PointCoord - 0.5);
+      float a = smoothstep(0.5, 0.0, d);
+      gl_FragColor = vec4(vTint * (0.6 + 0.8 * a), a * vAlpha);
+    }
+  `;
+
+  const cards = [...document.querySelectorAll('.project')];
+  const projectList = document.querySelector('.projects');
+  const areaColor = { health: [0.37, 0.94, 1.0], agent: [1.0, 0.37, 0.82], research: [1.0, 0.77, 0.42] };
+  let merger = null; // the merger scene, built once
+
+  function buildMerger() {
+    if (merger) return merger;
+    const o = overlay();
+    const scene = new THREE.Scene();
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const material = new THREE.ShaderMaterial({
+      vertexShader: nsmVertex, fragmentShader: nsmFragment, depthTest: false, depthWrite: false,
+      uniforms: {
+        uTex: { value: null }, uAspect: { value: new THREE.Vector2(1, 1) }, uCenter: { value: new THREE.Vector2(0.5, 0.45) },
+        uU: { value: 0.5 }, uTime: { value: 0 }, uTc: { value: 1 }, uT0: { value: 0 }, uC: { value: 1 },
+        uWaveA: { value: 0 }, uRing: { value: 0 }, uStars: { value: 0 }, uFlash: { value: 0 },
+        uRemnant: { value: 0 }, uJet: { value: 0 }, uJetLen: { value: 0 }, uKilo: { value: 0 }, uKiloA: { value: 0 }, uKiloT: { value: 1 },
+      },
+    });
+    scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+    const pScene = new THREE.Scene();
+    const pCamera = new THREE.OrthographicCamera(0, 1, 0, -1, -1, 1);
+    const pMaterial = new THREE.ShaderMaterial({
+      vertexShader: pointsVertex, fragmentShader: pointsFragment, transparent: true, depthTest: false, depthWrite: false,
+      blending: THREE.AdditiveBlending, uniforms: { uPx: { value: 1 } },
+    });
+    merger = { o, scene, camera, material, pScene, pCamera, pMaterial, points: null };
+    return merger;
+  }
+
+  // Ejecta: a cluster of glowing pieces for every card.
+  function makeEjecta(m, W, H, cx, cy) {
+    if (m.points) { m.pScene.remove(m.points); m.points.geometry.dispose(); }
+    const per = weak ? 14 : coarse ? 22 : 34;
+    const list = [];
+    cards.forEach((card, ci) => {
+      const r = card.getBoundingClientRect();
+      const tint = areaColor[card.dataset.area] || [0.9, 0.95, 1];
+      for (let i = 0; i < per; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const kick = (0.18 + Math.random() * 0.25) * Math.min(W, H);
+        list.push({
+          card: ci, tint,
+          x0: cx + (Math.random() - 0.5) * 10, y0: cy + (Math.random() - 0.5) * 10,
+          x1: cx + Math.cos(a) * kick, y1: cy + Math.sin(a) * kick * 0.7,
+          x2: r.left + 12 + Math.random() * Math.max(r.width - 24, 1), y2: r.top + 12 + Math.random() * Math.max(r.height - 24, 1),
+          delay: Math.random() * 0.25, size: 3 + Math.random() * 4,
+        });
+      }
+    });
+    const n = list.length;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    geo.setAttribute('tint', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    geo.setAttribute('size', new THREE.BufferAttribute(new Float32Array(n), 1));
+    geo.setAttribute('alpha', new THREE.BufferAttribute(new Float32Array(n), 1));
+    m.points = new THREE.Points(geo, m.pMaterial);
+    m.points.frustumCulled = false;
+    m.pScene.add(m.points);
+    m.ejecta = list;
+  }
+
+  function revealCard(card) {
+    if (card.classList.contains('nsm-in')) return;
+    card.classList.add('nsm-in', 'nsm-glow');
+    card.addEventListener('animationend', () => card.classList.remove('nsm-glow'), { once: true });
+  }
+  function revealAll() {
+    cards.forEach((c) => c.classList.add('nsm-in'));
+    projectList.classList.remove('nsm-pending');
+  }
+
+  async function playMerger(version) {
+    const T = MERGER[version];
+    const r = startRun(revealAll);
+    r.scrollSkips = true;
+    r.startedAt = performance.now();
+    try { await threeReady(); } catch (e) { endRun(r); revealAll(); return; }
+    if (r.skipped) return;
+    const m = buildMerger();
+    const o = m.o;
+    const W = window.innerWidth, H = window.innerHeight, aspect = W / H;
+    // The starfield as it is now, so the waves can ripple it.
+    const snap = document.createElement('canvas');
+    snap.width = Math.round(W * quality); snap.height = Math.round(H * quality);
+    const sctx = snap.getContext('2d');
+    sctx.fillStyle = '#050714'; sctx.fillRect(0, 0, snap.width, snap.height);
+    if (window.cosmos && window.cosmos.drawSpace) window.cosmos.drawSpace(sctx, snap.width, snap.height);
+    const tex = new THREE.CanvasTexture(snap);
+    tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+    const u = m.material.uniforms;
+    u.uTex.value = tex;
+    u.uAspect.value.set(aspect, 1);
+    const centerY = 0.5;
+    u.uCenter.value.set(0.5, 1 - centerY);
+    u.uU.value = 0.5 * Math.min(aspect, 1) * 0.95;
+    u.uTc.value = T.tc; u.uT0.value = 0;
+    u.uC.value = T.orbits > 0 ? (2 * Math.PI * T.orbits) / Math.pow(T.tc, 0.625) : 0;
+    // Keep the jets clear of the heading at the top of the screen.
+    const jetLen = Math.min(T.jetLen, (centerY - 0.12) / u.uU.value);
+    m.pCamera.right = W; m.pCamera.bottom = -H; m.pCamera.updateProjectionMatrix();
+    m.pMaterial.uniforms.uPx.value = ratio;
+    makeEjecta(m, W, H, W / 2, H * centerY);
+
+    sizeOverlay();
+    o.renderer.autoClear = false;
+    o.canvas.classList.add('behind');
+    if (window.cosmos) window.cosmos.pause(true);
+    r.cleanups.push(() => {
+      o.renderer.autoClear = true;
+      o.canvas.classList.remove('on', 'behind', 'leaving');
+      o.canvas.style.transitionDuration = '';
+      tex.dispose();
+      if (window.cosmos) window.cosmos.pause(false);
+    });
+
+    const pos = m.points.geometry.attributes.position.array;
+    const tint = m.points.geometry.attributes.tint.array;
+    const size = m.points.geometry.attributes.size.array;
+    const alpha = m.points.geometry.attributes.alpha.array;
+    const arrived = new Set();
+    let shown = false, leaving = false;
+    const ok = await frames(r, T.end * 1000, (ms) => {
+      const t = ms / 1000;
+      const since = t - T.tc;
+      u.uTime.value = t;
+      u.uStars.value = T.orbits > 0 ? smooth(0, 0.25, t) * (1 - smooth(T.tc - 0.02, T.tc + 0.06, t)) : 0;
+      u.uWaveA.value = T.orbits > 0 ? 0.55 : 0;
+      u.uRing.value = 1.1 * (1 - smooth(T.tc + T.ring, T.tc + T.ring * 3, t));
+      u.uFlash.value = Math.exp(-Math.pow(since / (version === 'repeat' ? 0.07 : 0.11), 2)) * 1.6 * (since > -0.05 ? 1 : 0);
+      u.uRemnant.value = smoother(T.remnant[0], T.remnant[1], t);
+      const [j0, j1, j2, j3] = T.jet;
+      u.uJet.value = smooth(j0, j1, t) * (1 - smooth(j2, j3, t));
+      u.uJetLen.value = jetLen * easeOutCubic((t - j0) / (j3 - j0));
+      const kp = clamp01((t - T.kilo[0]) / (T.kilo[1] - T.kilo[0]));
+      u.uKilo.value = 0.06 + 0.62 * easeOutCubic(kp);
+      u.uKiloA.value = smooth(T.kilo[0], T.kilo[0] + 0.25, t) * (1 - 0.7 * smooth(T.kilo[0] + 0.3, T.kilo[1], t));
+      u.uKiloT.value = 1 - smoother(T.cool[0], T.cool[1], t);
+
+      // Ejecta to the cards.
+      const span = T.ejecta[1] - T.ejecta[0];
+      for (let i = 0; i < m.ejecta.length; i++) {
+        const e = m.ejecta[i];
+        const start = T.ejecta[0] + (e.card / Math.max(cards.length - 1, 1)) * T.stagger + e.delay * span * 0.3;
+        const s = clamp01((t - start) / (span * 0.75));
+        const k = easeInOutCubic(s);
+        const a1 = 1 - k;
+        const x = a1 * a1 * e.x0 + 2 * a1 * k * e.x1 + k * k * e.x2;
+        const y = a1 * a1 * e.y0 + 2 * a1 * k * e.y1 + k * k * e.y2;
+        pos[i * 3] = x; pos[i * 3 + 1] = -y; pos[i * 3 + 2] = 0;
+        const hot = 1 - s;
+        tint[i * 3] = lerp(e.tint[0], 1.0, hot * 0.8);
+        tint[i * 3 + 1] = lerp(e.tint[1], 0.55, hot * 0.8);
+        tint[i * 3 + 2] = lerp(e.tint[2], 0.25, hot * 0.8);
+        size[i] = e.size * (1.4 - 0.6 * s);
+        alpha[i] = t < start ? 0 : smooth(0, 0.08, s) * (1 - smooth(0.9, 1, s));
+        if (s >= 0.92 && !arrived.has(e.card)) { arrived.add(e.card); revealCard(cards[e.card]); }
+      }
+      m.points.geometry.attributes.position.needsUpdate = true;
+      m.points.geometry.attributes.tint.needsUpdate = true;
+      m.points.geometry.attributes.size.needsUpdate = true;
+      m.points.geometry.attributes.alpha.needsUpdate = true;
+
+      o.renderer.clear();
+      o.renderer.render(m.scene, m.camera);
+      o.renderer.render(m.pScene, m.pCamera);
+      if (!shown) { shown = true; o.canvas.classList.add('on'); }
+      if (!leaving && t >= T.fade[0]) {
+        leaving = true;
+        if (window.cosmos) window.cosmos.pause(false);
+        o.canvas.style.transitionDuration = Math.round((T.fade[1] - T.fade[0]) * 1000) + 'ms';
+        o.canvas.classList.add('leaving');
+      }
+    });
+    if (r.skipped) return;
+    revealAll();
+    endRun(r);
+    void ok;
+  }
+
+  // Cards wait, hidden, until the merger delivers them. Without WebGL or
+  // with reduced motion they just fade in.
+  let mergerDone = false;
+  const mergerMode = reduceMotion.matches || !webgl ? 'fade' : 'merger';
+  if (projectList && cards.length) {
+    projectList.classList.add(mergerMode === 'fade' ? 'nsm-fade' : 'nsm-pending');
+    // Starts when the cards cross the middle of the screen, from above or below.
+    const tryMerger = () => {
+      if (mergerDone || run) return;
+      const box = projectList.getBoundingClientRect(), h = window.innerHeight;
+      if (box.top > h * 0.6 || box.bottom < h * 0.4) return;
+      mergerDone = true;
+      window.removeEventListener('scroll', onScroll);
+      if (mergerMode === 'fade') { revealAll(); return; }
+      let seen = false;
+      try { seen = sessionStorage.getItem('cosmos-merger') === '1'; sessionStorage.setItem('cosmos-merger', '1'); } catch (e) { /* private mode */ }
+      playMerger(seen ? 'repeat' : MERGER_LENGTH);
+    };
+    let queued = false;
+    const onScroll = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; tryMerger(); });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('load', onScroll);
+    window.cosmosTryMerger = tryMerger; // called again when another transition ends
+  }
+
   // ---------------- Wiring ----------------
   function eligible(e) {
     return !(e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
@@ -794,8 +1167,15 @@
   document.addEventListener('pointerdown', (e) => {
     if (run && !e.target.closest('a[href="#about"], a[href="#experience"], .fx-skip')) skip();
   }, true);
-  window.addEventListener('wheel', (e) => { if (run) e.preventDefault(); }, { passive: false });
-  window.addEventListener('touchmove', (e) => { if (run) e.preventDefault(); }, { passive: false });
+  // While a transition runs the page doesn't scroll. For the Projects merger
+  // (which starts on scroll) a deliberate scroll after the first moment skips it.
+  const onScrollInput = (e) => {
+    if (!run) return;
+    if (run.scrollSkips && performance.now() - run.startedAt > 900) { skip(); return; }
+    e.preventDefault();
+  };
+  window.addEventListener('wheel', onScrollInput, { passive: false });
+  window.addEventListener('touchmove', onScrollInput, { passive: false });
 
   // Warm up while the page is idle: fetch html2canvas and compile shaders.
   const whenIdle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
@@ -808,6 +1188,8 @@
         o.renderer.compile(o.bh.scene, o.bh.camera);
         const s = buildShip();
         o.renderer.compile(s.scene, s.camera);
+        const mg = buildMerger();
+        o.renderer.compile(mg.scene, mg.camera);
       } catch (e) { /* falls back to a fade on click */ }
     }).catch(() => {});
   };

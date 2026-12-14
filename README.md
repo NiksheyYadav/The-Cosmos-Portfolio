@@ -21,7 +21,8 @@ Either replace `assets/Nikshey_Yadav_Resume.pdf` with a new file of the same nam
 - **First visit:** a 1.2 s intro (stars fade in, the name types itself in). Skipped on later visits.
 - **About:** a black hole transition. The visible page is captured with html2canvas and a Three.js shader lenses it, spirals it in, runs a tunnel and a white-hole flash, then lands on About.
 - **Experience (from Home):** the black hole to About, then the camera pulls back into a cockpit with the page visible through the glass, warps and lands on Experience. Full version once per visit, a 1 s warp after that.
-- **Sections:** project cards drift in on an arc, the skills list draws a constellation, the contact beacon pulses.
+- **Projects:** a binary neutron star merger when the cards come into view: inspiral with a gravitational-wave chirp rippling the stars, merger flash, black hole with an accretion disk, twin jets, a kilonova cooling from blue-white to red, ripples ringing down, then the ejecta settle into the cards. `MERGER_LENGTH` in `transitions.js` picks the first-visit length: `'5s'` (default) or `'3s'`. 5 s was chosen because the post-merger stage (jets, kilonova cooling) gets about 2.4 s instead of 1.3 s and reads clearly; both ran equally smoothly. Later visits get a 1 s version; scrolling (after the first moment), Esc, a click or Skip ends it.
+- **Sections:** the skills list draws a constellation, the contact beacon pulses.
 - Every transition can be skipped (Skip button, Esc or a click). With reduced motion it is a plain fade, and there is no intro.
 - Three.js loads after the page; the transitions live in `transitions.js`.
 
