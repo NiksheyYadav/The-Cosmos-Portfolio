@@ -215,10 +215,17 @@
   let running = null; // { finish }
 
   function arrive() {
+    // Push first, so the entry we leave keeps the scroll position it had.
+    if (location.hash !== '#about') history.pushState({ bhAbout: true }, '', '#about');
     about.scrollIntoView({ behavior: 'instant', block: 'start' });
-    if (location.hash !== '#about') history.pushState(null, '', '#about');
     aboutTitle.focus({ preventScroll: true });
   }
+  // Back and Forward: return to where the click happened, or to About again.
+  window.addEventListener('popstate', (e) => {
+    const st = e.state || {};
+    if (typeof st.bhY === 'number') window.scrollTo({ top: st.bhY, behavior: 'instant' });
+    else if (st.bhAbout) about.scrollIntoView({ behavior: 'instant', block: 'start' });
+  });
 
   function settle() {
     const panel = about.querySelector('.panel') || about;
@@ -335,6 +342,8 @@
     if (e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     if (running) { running.finish(); return; } // second click skips
+    // Remember the scroll position so Back returns here.
+    history.replaceState({ ...(history.state || {}), bhY: window.scrollY }, '');
     if (reduceMotion.matches || !canUseWebGL()) { fadeTo(); return; }
     blackHoleTo();
   }
