@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<!-- Source for assets/Nikshey_Yadav_Resume.pdf. Edit this file, then print it to PDF
+     (A4, no margins set by the browser, background graphics off) to regenerate the resume. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Nikshey Yadav - Resume</title>
+<style>
+  @page { size: A4; margin: 10mm 13mm 9mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Calibri", "Carlito", "Liberation Sans", Arial, sans-serif; font-size: 9.9pt; line-height: 1.27; color: #111; }
+  h1 { font-size: 20pt; margin: 0 0 2pt; letter-spacing: 0.2pt; }
+  .contact { margin: 0; }
+  h2 { font-size: 10.5pt; margin: 7pt 0 2.5pt; padding-bottom: 1.5pt; border-bottom: 0.8pt solid #333; text-transform: uppercase; letter-spacing: 0.6pt; }
+  p { margin: 0 0 2pt; }
+  .row { display: flex; justify-content: space-between; gap: 12pt; }
+  .row b { font-weight: 700; }
+  .date { white-space: nowrap; }
+  ul { margin: 0.5pt 0 2pt; padding-left: 13pt; }
+  li { margin: 0 0 1.2pt; }
+  .item { margin-bottom: 2pt; }
+  .skills p { margin-bottom: 1.2pt; }
+</style>
+</head>
+<body>
+  <h1>Nikshey Yadav</h1>
+  <p class="contact">Gurugram, Haryana | relativity1905e@gmail.com | +91 85954 28608</p>
+  <p class="contact">linkedin.com/in/nikshey-yadav | github.com/NiksheyYadav | nikshey-yadav.oneapp.dev</p>
+
+  <h2>Summary</h2>
+  <p>Final-year B.Tech CSE (Data Science) student who builds AI products end to end: a medical scan analysis web app, a multi-agent job-application assistant, a blood-report explainer and MCP tools that connect personal data to Claude. Joining Dhanuka Agritech's Projects team for a one-year internship from January 2027.</p>
+
+  <h2>Education</h2>
+  <div class="row"><span><b>SGT University, Gurugram</b> - B.Tech, Computer Science and Engineering (Data Science)</span><span class="date">Jul 2023 - Jun 2027</span></div>
+  <p>CGPA: 7.74 (through 6th semester). Coursework: Data Structures, Algorithms, Machine Learning, Statistics.</p>
+
+  <h2>Skills</h2>
+  <div class="skills">
+    <p><b>Languages:</b> Python, TypeScript, JavaScript, SQL, Java, C</p>
+    <p><b>Machine learning:</b> scikit-learn, PyTorch, XGBoost, LightGBM, SHAP, MediaPipe</p>
+    <p><b>AI applications:</b> LLM APIs (NVIDIA NIM), Model Context Protocol (MCP) servers, multi-agent systems</p>
+    <p><b>Web and backend:</b> Next.js, FastAPI, Node.js, REST APIs, Three.js</p>
+    <p><b>Data and cloud:</b> PostgreSQL, Neon, Cloudflare Workers and D1, AWS S3, Vercel, Render, Git</p>
+  </div>
+
+  <h2>Experience and leadership</h2>
+  <div class="item">
+    <div class="row"><span><b>Intern, Projects Team</b> - Dhanuka Agritech</span><span class="date">From Jan 2027</span></div>
+    <ul><li>One-year internship starting 4 January 2027.</li></ul>
+  </div>
+  <div class="item">
+    <div class="row"><span><b>Student Builder Campus Leader</b> - AWS Builder Center</span><span class="date">Aug 2026 - Sep 2026</span></div>
+    <ul><li>Paid campus role representing AWS's student builder programme at SGT University.</li></ul>
+  </div>
+  <div class="item">
+    <div class="row"><span><b>AI Research Intern</b> - APAS AI</span><span class="date">Jul 2026</span></div>
+    <ul><li>One-month research internship at an AI career-coaching startup, reporting to the CTO; researched AI use in the water sector.</li></ul>
+  </div>
+  <div class="item">
+    <div class="row"><span><b>Capstone project</b> - Samsung Innovation Campus</span><span class="date">2025 - 2026</span></div>
+    <ul><li>Built a guided real-time fraud detection pipeline with Kafka, Spark and XGBoost.</li></ul>
+  </div>
+  <div class="item">
+    <div class="row"><span><b>Data Science Intern</b> - CodSoft; TechnoHacks EduTech</span><span class="date">May 2024 - Aug 2024</span></div>
+    <ul><li>Built a Titanic survival model in Python and SQL; worked on ML data pipelines and Matplotlib dashboards.</li></ul>
+  </div>
+  <div class="item">
+    <div class="row"><span><b>Co-Convenor</b> - Tech-Fest PRADARSHAN 3.0, SGT University; <b>Placement Intern</b> - Training and Placement Cell</span></div>
+  </div>
+
+  <h2>Projects</h2>
+  <div class="item">
+    <div class="row"><span><b>NeuroScan</b> - Python, deep learning, Neon Postgres, Render</span><span class="date">2026</span></div>
+    <ul><li>Web app that analyses MRI, CT and X-ray scans to flag possible tumours and fractures, with scan history in Postgres. Live: neuroscan-ai-jbcf.onrender.com</li></ul>
+  </div>
+  <div class="item">
+    <div class="row"><span><b>Project Atlas</b> - Next.js, TypeScript, PostgreSQL</span><span class="date">2026</span></div>
+    <ul><li>Multi-agent job-application assistant that parses a resume, finds and ranks matching jobs, and tailors the resume for each one.</li></ul>
+  </div>
+  <div class="item">
+    <div class="row"><span><b>HemaLens (Biomarkly)</b> - Next.js, FastAPI, XGBoost, LightGBM, SHAP, AWS S3</span><span class="date">2026</span></div>
+    <ul><li>Blood-report analysis tool that explains each marker with ML models and SHAP, with audio summaries in Indian languages.</li></ul>
+  </div>
+  <div class="item">
+    <div class="row"><span><b>apple-health-mcp</b> - TypeScript, Cloudflare Workers, D1</span><span class="date">2026</span></div>
+    <ul><li>Self-hosted MCP server that lets Claude query Apple Health data; syncs nightly from an iOS Shortcut.</li></ul>
+  </div>
+  <div class="item">
+    <div class="row"><span><b>scratch-coder; EchoCue</b> - Python, NVIDIA NIM</span><span class="date">2025 - 2026</span></div>
+    <ul><li>scratch-coder is a coding agent running on NVIDIA NIM models. EchoCue is a Windows meeting overlay with local speech-to-text that drafts replies.</li></ul>
+  </div>
+
+  <h2>Research</h2>
+  <ul>
+    <li><b>HERAM</b> - framework for tracing where and why LLMs hallucinate; paper on ResearchGate.</li>
+    <li><b>Predictive modelling of traffic congestion</b> - spatio-temporal graph network on the PEMS04 dataset (PyTorch); paper in progress.</li>
+    <li><b>AI-enhanced blockchain for cyber threat intelligence sharing</b> - Isolation Forest with a distributed ledger; on ResearchGate.</li>
+  </ul>
+
+  <h2>Achievements</h2>
+  <ul>
+    <li>Took part in 12+ national hackathons and reached the finals in several.</li>
+    <li>Google BuildwithIndia: team placed in the top 5,000 of about 25,000 teams.</li>
+    <li>1st place, IDEATHON at Tech-Fest PRADARSHAN 4.0, SGT University.</li>
+  </ul>
+</body>
+</html>
