@@ -348,7 +348,7 @@
   }
   window.addEventListener('scroll', scheduleIdleCapture, { passive: true });
   window.addEventListener('resize', scheduleIdleCapture);
-  window.addEventListener('load', () => setTimeout(scheduleIdleCapture, 1600));
+  window.addEventListener('load', () => setTimeout(scheduleIdleCapture, 4500));
 
   // ---------------- Black hole ----------------
   // speed < 1 runs it faster (used inside the Experience journey).
@@ -879,7 +879,7 @@
         void main() {
           vec3 d = normalize(vDir);
           float n = fbm2(d * 2.6 + vec3(0.0, 0.0, uTime * 0.01));
-          float m = noise3(d * 5.0 + 9.0);
+          float m = noise3(d * 5.0 + 9.0); // two cheap layers: the sky covers every pixel
           vec3 neb = mix(vec3(0.03, 0.02, 0.09), vec3(0.16, 0.05, 0.22), smoothstep(0.45, 0.85, n));
           neb += vec3(0.02, 0.12, 0.2) * smoothstep(0.55, 0.9, m);
           neb *= 0.85 * uFade;
@@ -928,7 +928,7 @@
     });
 
     // Particles: tidal streams, the spiral debris arm and kilonova ejecta.
-    const PN = weak ? 1200 : coarse ? 2200 : 4200;
+    const PN = weak ? 700 : coarse ? 1100 : 4200;
     const pPos = new Float32Array(PN * 3), pCol = new Float32Array(PN * 3), pSize = new Float32Array(PN);
     const pGeo = new THREE.BufferGeometry();
     pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
@@ -1213,13 +1213,17 @@
     const c = buildCinema();
     const o = c.o;
     const W = window.innerWidth, H = window.innerHeight, aspect = W / H;
-    sizeOverlay();
-    c.composer.setPixelRatio ? c.composer.setPixelRatio(ratio) : null;
+    // The merger is the heaviest scene: phones get their own resolution budget.
+    const mRatio = coarse ? Math.min(ratio, weak ? 0.5 : 0.65) : ratio;
+    o.renderer.setPixelRatio(mRatio);
+    o.renderer.setSize(W, H, false);
+    c.composer.setPixelRatio ? c.composer.setPixelRatio(mRatio) : null;
     c.composer.setSize(W, H);
-    c.bloom.resolution.set(Math.round(W * ratio * 0.5), Math.round(H * ratio * 0.5));
+    const bloomScale = coarse ? 0.35 : 0.5;
+    c.bloom.resolution.set(Math.round(W * mRatio * bloomScale), Math.round(H * mRatio * bloomScale));
     c.camera.aspect = aspect;
     c.camera.updateProjectionMatrix();
-    c.pMat.uniforms.uPx.value = ratio;
+    c.pMat.uniforms.uPx.value = mRatio;
     const st = c.spacetime.uniforms;
     st.uAspect.value = aspect;
     st.uTc.value = T.tc; st.uT0.value = 0;
@@ -1279,6 +1283,7 @@
     });
     if (!zoomed || r.skipped) return;
 
+    const projV = new THREE.Vector3();
     let flights = null; // ejecta into the cards, built when the page is in place
     let placed = false, leaving = false, shown = false;
     const postAt = (t) => (t - T.tc) / T.post; // 0 at merger, 1 at the end of the show
@@ -1432,7 +1437,7 @@
       c.camera.updateProjectionMatrix();
 
       // screen-space centre and black-hole radius for the post pass
-      const v = new THREE.Vector3(0, 0, 0).project(c.camera);
+      const v = projV.set(0, 0, 0).project(c.camera);
       st.uCenter.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5);
       st.uScale.value = 1 / (dist * Math.tan((c.camera.fov * Math.PI) / 360)) * 3.2;
       const holeR = c.hole.visible ? (c.hole.scale.x / (dist * Math.tan((c.camera.fov * Math.PI) / 360))) * 0.5 : 0;
@@ -1609,10 +1614,22 @@
         o.renderer.compile(o.bh.scene, o.bh.camera);
         const s = buildShip();
         o.renderer.compile(s.scene, s.camera);
-        const cm = buildCinema();
-        o.renderer.compile(cm.scene, cm.camera);
+        if (!coarse) { const cm = buildCinema(); o.renderer.compile(cm.scene, cm.camera); }
       } catch (e) { /* falls back to a fade on click */ }
     }).catch(() => {});
   };
-  window.addEventListener('load', () => whenIdle(warm, { timeout: 4000 }));
+  // After the page has painted and settled.
+  window.addEventListener('load', () => setTimeout(() => whenIdle(warm, { timeout: 4000 }), 3500));
+  // Phones: build the merger scene when the menu is opened, before a link is tapped.
+  const menuToggle = document.querySelector('.menu-toggle');
+  if (menuToggle) menuToggle.addEventListener('click', () => {
+    if (reduceMotion.matches || !webgl) return;
+    threeReady().then(() => { try { const cm = buildCinema(); ov.renderer.compile(cm.scene, cm.camera); } catch (e) { /* built on first use */ } }).catch(() => {});
+  }, { once: true });
+  // A real change of size (rotation, window resize) mid-transition: finish it.
+  let lastWidth = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth !== lastWidth && run) skip();
+    lastWidth = window.innerWidth;
+  });
 })();

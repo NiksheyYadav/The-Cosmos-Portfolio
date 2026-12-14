@@ -433,8 +433,12 @@ function render() {
 
 let spacePaused = false;
 let firstFrame = true;
+// Phones and weak devices: the background moves slowly, 30 fps is plenty.
+const halfRate = coarsePointer || (navigator.hardwareConcurrency || 4) <= 4;
+let skipFrame = false;
 function loop() {
   requestAnimationFrame(loop);
+  if (halfRate && (skipFrame = !skipFrame)) return;
   if (!document.hidden && !spacePaused) {
     render();
     if (firstFrame) { firstFrame = false; document.getElementById('space').classList.add('on'); }
@@ -563,7 +567,15 @@ const pageLoaded = new Promise((r) => {
   if (document.readyState === 'complete') r();
   else window.addEventListener('load', r, { once: true });
 });
-window.cosmos.three = pageLoaded.then(loadThree);
+// Start the 3D scene once the page has painted and the intro is done, so it
+// never competes with the first paint.
+const introDone = () => new Promise((r) => {
+  if (!document.documentElement.classList.contains('intro')) { r(); return; }
+  const mo = new MutationObserver(() => { if (!document.documentElement.classList.contains('intro')) { mo.disconnect(); r(); } });
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+});
+const idle = (ms) => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: ms }) : setTimeout(r, 200)));
+window.cosmos.three = pageLoaded.then(introDone).then(() => idle(1200)).then(loadThree);
 window.cosmos.three.then(() => {
   if (initSpace()) loop();
   else document.getElementById('space').classList.add('on');
