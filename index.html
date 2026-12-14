@@ -20,8 +20,8 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <div id="space" aria-hidden="true"></div>
-  <div class="cursor-glow" aria-hidden="true"></div>
+  <div id="space" aria-hidden="true" data-html2canvas-ignore></div>
+  <div class="cursor-glow" aria-hidden="true" data-html2canvas-ignore></div>
 
   <header class="topbar">
     <nav class="nav" aria-label="Main">
@@ -58,7 +58,7 @@
 
     <section class="section" id="about" aria-labelledby="about-title">
       <div class="panel about">
-        <h2 id="about-title">About</h2>
+        <h2 id="about-title" tabindex="-1">About</h2>
         <div class="about-grid">
           <div class="about-text">
             <p>I like turning an idea into something that runs. Most of my work sits where machine learning meets real products: reading medical scans, explaining blood reports, automating a job search, and plugging personal data into AI assistants through MCP.</p>
@@ -295,5 +295,6 @@
 
   <script src="assets/js/three-bundle.js" defer></script>
   <script src="script.js" defer></script>
+  <script src="blackhole.js" defer></script>
 </body>
 </html>

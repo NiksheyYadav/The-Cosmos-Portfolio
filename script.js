@@ -284,10 +284,24 @@ function render() {
   composer.render();
 }
 
+let spacePaused = false;
 function loop() {
   requestAnimationFrame(loop);
-  if (!document.hidden) render();
+  if (!document.hidden && !spacePaused) render();
 }
+
+// Hooks for the black hole transition (blackhole.js): it pauses the
+// background while it runs and borrows a frame of it for its snapshot.
+window.cosmos = {
+  pause(on) { spacePaused = on; },
+  drawSpace(ctx, w, h) {
+    if (!renderer) return false;
+    render();
+    // Read the frame in the same task it was drawn, before the browser clears it.
+    ctx.drawImage(renderer.domElement, 0, 0, w, h);
+    return true;
+  },
+};
 
 // ---------------- Music ----------------
 const tracks = [
