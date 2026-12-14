@@ -2,262 +2,290 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Nikshey Yadav | Portfolio</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;700&display=swap" rel="stylesheet">
-  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
-  <link href = "style.css" rel="stylesheet" type = "text/css"/>
+  <title>Nikshey Yadav | AI and data science builder</title>
+  <meta name="description" content="Nikshey Yadav, B.Tech CSE (Data Science) student at SGT University, Gurugram. Builds AI products: medical scan analysis, job-application agents, health-data tools and research on LLM hallucinations.">
+  <meta name="theme-color" content="#050714">
+  <meta property="og:title" content="Nikshey Yadav | AI and data science builder">
+  <meta property="og:description" content="Projects, experience and resume of Nikshey Yadav, data science student at SGT University, Gurugram.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="preload" href="assets/fonts/syne-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/instrument-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="welcome-screen">
-  <div class="welcome-content">
-    <h1 class="welcome-title">Nikshey Yadav</h1>
-    <p class="welcome-subtitle">Data Scientist & Analyst</p>
-    <button id="enter-btn" class="btn-enter">Enter</button>
-  </div>
-</div>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-<div id="site-wrapper">
-  <div id="three-js-container"></div>
-  <div class="custom-cursor"></div>
-  <header>
-    <nav>
-      <div class="navbar">
-        <a href="#home" class="nav-branding">Nikshey Yadav</a>
-        <ul class="nav-menu">
-          <li><a href="#" data-modal-target="#about-modal">About Me</a></li>
-          <li><a href="#" data-modal-target="#experience-modal">Experience</a></li>
-          <li><a href="#" data-modal-target="#projects-modal">Projects</a></li>
-          <li><a href="https://www.linkedin.com/in/nikshey-yadav-51143224a" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
-          <li><a href="#" data-modal-target="#contact-modal">Contact</a></li>
-        </ul>
-        <div class="hamburger">
-          <span class="bar"></span><span class="bar"></span><span class="bar"></span>
-        </div>
-      </div>
+  <div id="space" aria-hidden="true"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <nav class="nav" aria-label="Main">
+      <a href="#home" class="brand">Nikshey Yadav</a>
+      <button class="menu-toggle" aria-expanded="false" aria-controls="nav-links">
+        <span class="sr-only">Open menu</span>
+        <span class="bar"></span><span class="bar"></span>
+      </button>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="#about">About</a></li>
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#experience">Experience</a></li>
+        <li><a href="#contact">Contact</a></li>
+        <li><a class="nav-resume" data-resume href="assets/Nikshey_Yadav_Resume.pdf" target="_blank" rel="noopener">Resume</a></li>
+      </ul>
     </nav>
   </header>
 
-  <main class="content">
-    <h1 data-aos="fade-in" data-aos-duration="1500">
-      Exploring Code<br>and Cosmos
-    </h1>
+  <main id="main">
+    <section class="hero" id="home">
+      <div class="hero-copy">
+        <p class="hero-kicker">Exploring code and cosmos</p>
+        <h1 class="hero-name"><span>Nikshey</span><span>Yadav</span></h1>
+        <p class="hero-line">I'm a B.Tech CSE (Data Science) student at SGT University, Gurugram. I build AI products people can use: a medical scan reader, a job-application agent and tools that connect health data to Claude.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" data-resume href="assets/Nikshey_Yadav_Resume.pdf" target="_blank" rel="noopener">View resume</a>
+          <a class="btn" href="https://github.com/NiksheyYadav" target="_blank" rel="noopener">GitHub</a>
+          <a class="btn" href="https://www.linkedin.com/in/nikshey-yadav" target="_blank" rel="noopener">LinkedIn</a>
+        </div>
+        <p class="hero-status">Graduating in 2027. Open to onsite AI, ML and software internships in Delhi NCR and Bengaluru.</p>
+      </div>
+    </section>
+
+    <section class="section" id="about" aria-labelledby="about-title">
+      <div class="panel about">
+        <h2 id="about-title">About</h2>
+        <div class="about-grid">
+          <div class="about-text">
+            <p>I like turning an idea into something that runs. Most of my work sits where machine learning meets real products: reading medical scans, explaining blood reports, automating a job search, and plugging personal data into AI assistants through MCP.</p>
+            <p>I've taken part in 12+ national hackathons and reached the finals in several. In Google's BuildwithIndia, my team ranked in the top 5,000 of about 25,000 teams. I won first place in the IDEATHON at Tech-Fest PRADARSHAN 4.0, and was Co-Convenor of PRADARSHAN 3.0.</p>
+            <dl class="facts">
+              <div><dt>Studying</dt><dd>B.Tech CSE (Data Science), SGT University, Gurugram</dd></div>
+              <div><dt>Year</dt><dd>7th semester, graduating 2027</dd></div>
+              <div><dt>CGPA</dt><dd>7.74 (through 6th semester)</dd></div>
+            </dl>
+          </div>
+          <div class="skills">
+            <h3>Tools I work with</h3>
+            <ul class="skill-groups">
+              <li><span class="skill-head">Languages</span>Python, TypeScript, JavaScript, SQL, Java, C</li>
+              <li><span class="skill-head">Machine learning</span>scikit-learn, PyTorch, XGBoost, LightGBM, SHAP, MediaPipe</li>
+              <li><span class="skill-head">AI apps</span>LLM APIs (NVIDIA NIM), MCP servers, AI agents</li>
+              <li><span class="skill-head">Web and backend</span>Next.js, FastAPI, Node.js, Three.js</li>
+              <li><span class="skill-head">Data and cloud</span>PostgreSQL, Neon, Cloudflare Workers and D1, AWS S3, Vercel, Render, Git</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="projects" aria-labelledby="projects-title">
+      <div class="section-head">
+        <h2 id="projects-title">Projects</h2>
+        <ul class="legend" aria-label="Project areas">
+          <li><span class="dot dot-health"></span>Health and medicine</li>
+          <li><span class="dot dot-agent"></span>Agents and developer tools</li>
+          <li><span class="dot dot-research"></span>Research</li>
+        </ul>
+      </div>
+
+      <ol class="projects" role="list">
+        <li class="project featured" data-area="health">
+          <span class="dot dot-health" aria-hidden="true"></span>
+          <div class="project-body">
+            <h3>NeuroScan</h3>
+            <p>A web app that analyses MRI, CT and X-ray scans to flag possible tumours and fractures, with a database of past scans.</p>
+            <p class="stack">Python, deep learning, Neon Postgres, Render</p>
+          </div>
+          <div class="project-links">
+            <a href="https://neuroscan-ai-jbcf.onrender.com" target="_blank" rel="noopener">Live app</a>
+          </div>
+        </li>
+        <li class="project featured" data-area="agent">
+          <span class="dot dot-agent" aria-hidden="true"></span>
+          <div class="project-body">
+            <h3>Project Atlas</h3>
+            <p>An AI job-application assistant: it reads your resume, finds and ranks matching jobs, and tailors the resume for each one to get past ATS filters.</p>
+            <p class="stack">Next.js, TypeScript, PostgreSQL, multi-agent</p>
+          </div>
+          <div class="project-links">
+            <a href="https://github.com/NiksheyYadav/autoapply" target="_blank" rel="noopener">Code</a>
+          </div>
+        </li>
+        <li class="project featured" data-area="health">
+          <span class="dot dot-health" aria-hidden="true"></span>
+          <div class="project-body">
+            <h3>HemaLens (Biomarkly)</h3>
+            <p>Upload a blood report and get each marker explained, with ML models, SHAP explanations of what drove each result, and audio summaries in Indian languages.</p>
+            <p class="stack">Next.js, FastAPI, XGBoost, LightGBM, SHAP, AWS S3, Sarvam AI</p>
+          </div>
+          <div class="project-links">
+            <a href="https://biomarkly.vercel.app" target="_blank" rel="noopener">Live app</a>
+            <a href="https://github.com/NiksheyYadav/haemol" target="_blank" rel="noopener">Code</a>
+          </div>
+        </li>
+        <li class="project" data-area="health">
+          <span class="dot dot-health" aria-hidden="true"></span>
+          <div class="project-body">
+            <h3>Mediverse</h3>
+            <p>A multimodal AI system that analyses medical images and gives preliminary diagnostic insights in seconds, with 94% accuracy.</p>
+            <p class="stack">Computer vision, deep learning</p>
+          </div>
+          <div class="project-links">
+            <a href="https://mediverse.vercel.app" target="_blank" rel="noopener">Live app</a>
+          </div>
+        </li>
+        <li class="project" data-area="agent">
+          <span class="dot dot-agent" aria-hidden="true"></span>
+          <div class="project-body">
+            <h3>apple-health-mcp</h3>
+            <p>A self-hosted MCP server that lets Claude query your Apple Health data. It runs free on Cloudflare, syncs nightly from an iOS Shortcut and has 11 query tools.</p>
+            <p class="stack">TypeScript, Cloudflare Workers, D1, MCP</p>
+          </div>
+          <div class="project-links">
+            <a href="https://github.com/NiksheyYadav/apple-health-mcp" target="_blank" rel="noopener">Code</a>
+          </div>
+        </li>
+        <li class="project" data-area="agent">
+          <span class="dot dot-agent" aria-hidden="true"></span>
+          <div class="project-body">
+            <h3>scratch-coder</h3>
+            <p>A coding agent written in Python that runs on models served through the NVIDIA NIM API.</p>
+            <p class="stack">Python, NVIDIA NIM, agents</p>
+          </div>
+          <div class="project-links">
+            <a href="https://github.com/NiksheyYadav/scratch-coder" target="_blank" rel="noopener">Code</a>
+          </div>
+        </li>
+        <li class="project" data-area="agent">
+          <span class="dot dot-agent" aria-hidden="true"></span>
+          <div class="project-body">
+            <h3>EchoCue</h3>
+            <p>A Windows overlay for meetings: it turns speech into text on your own machine and drafts replies with NVIDIA NIM models.</p>
+            <p class="stack">Python, local speech-to-text, NVIDIA NIM</p>
+          </div>
+          <div class="project-links">
+            <a href="https://niksheyyadav.github.io/echocue/" target="_blank" rel="noopener">Website</a>
+            <a href="https://github.com/NiksheyYadav/echocue" target="_blank" rel="noopener">Code</a>
+          </div>
+        </li>
+        <li class="project" data-area="research">
+          <span class="dot dot-research" aria-hidden="true"></span>
+          <div class="project-body">
+            <h3>HERAM</h3>
+            <p>A framework for tracing where and why large language models hallucinate, written up as a paper and shared on ResearchGate.</p>
+            <p class="stack">LLM evaluation, research</p>
+          </div>
+        </li>
+        <li class="project" data-area="research">
+          <span class="dot dot-research" aria-hidden="true"></span>
+          <div class="project-body">
+            <h3>Predicting traffic congestion</h3>
+            <p>A research paper in progress on forecasting traffic with a spatio-temporal graph network on the PEMS04 road-sensor dataset.</p>
+            <p class="stack">PyTorch, graph neural networks</p>
+          </div>
+        </li>
+        <li class="project" data-area="research">
+          <span class="dot dot-research" aria-hidden="true"></span>
+          <div class="project-body">
+            <h3>Blockchain for threat intelligence</h3>
+            <p>A paper combining Isolation Forest anomaly detection with a distributed ledger so teams can share cyber-threat data they can verify.</p>
+            <p class="stack">Python, Isolation Forest, blockchain</p>
+          </div>
+          <div class="project-links">
+            <a href="https://www.researchgate.net/publication/398669935_AI-Enhanced_Blockchain_for_Cybersecurity_Threat_Intelligence_Sharing_An_Integrated_Approach_Using_Isolation_Forest_and_Distributed_Ledger_Technology" target="_blank" rel="noopener">Paper</a>
+            <a href="https://github.com/NiksheyYadav/cyber-research" target="_blank" rel="noopener">Code</a>
+          </div>
+        </li>
+      </ol>
+      <p class="more-work">More on <a href="https://github.com/NiksheyYadav" target="_blank" rel="noopener">GitHub</a>, including Sentry, a multimodal stress and mood detector from face and posture, and sysight, a Windows system manager.</p>
+    </section>
+
+    <section class="section" id="experience" aria-labelledby="experience-title">
+      <div class="panel">
+        <h2 id="experience-title">Experience</h2>
+        <ol class="timeline">
+          <li>
+            <p class="when">Aug 2026 to Sep 2026</p>
+            <h3>Student Builder Campus Leader, AWS Builder Center</h3>
+            <p>Campus lead for AWS's student builder programme at SGT University.</p>
+          </li>
+          <li>
+            <p class="when">Jul 2026</p>
+            <h3>AI Research Intern, APAS AI</h3>
+            <p>A one-month research internship at an AI career-coaching startup, reporting to the CTO and researching AI use in the water sector.</p>
+          </li>
+          <li>
+            <p class="when">2025 to 2026</p>
+            <h3>Capstone project, Samsung Innovation Campus</h3>
+            <p>Built a guided real-time fraud detection pipeline using Kafka, Spark and XGBoost.</p>
+          </li>
+          <li>
+            <p class="when">Jul 2024 to Aug 2024</p>
+            <h3>Data Science Intern, CodSoft</h3>
+            <p>Built a Titanic survival prediction model in Python and SQL that reached 82% accuracy, with feature engineering on the raw data.</p>
+          </li>
+          <li>
+            <p class="when">May 2024 to Jun 2024</p>
+            <h3>Data Science Intern, TechnoHacks EduTech</h3>
+            <p>Optimised machine learning data pipelines, cutting processing time for classification tasks by 30%, and built Matplotlib dashboards of model results.</p>
+          </li>
+          <li>
+            <p class="when">SGT University</p>
+            <h3>Placement Intern, Training and Placement Cell</h3>
+            <p>Made the Google Forms the placement cell used in its day-to-day work.</p>
+          </li>
+          <li>
+            <p class="when">SGT University</p>
+            <h3>Co-Convenor, Tech-Fest PRADARSHAN 3.0</h3>
+            <p>Helped run the university's technical festival.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="contact" aria-labelledby="contact-title">
+      <div class="panel contact">
+        <h2 id="contact-title">Get in touch</h2>
+        <p>I'm happy to talk about internships, projects or research. Email is the fastest way to reach me.</p>
+        <ul class="contact-list">
+          <li><a href="mailto:relativity1905e@gmail.com">relativity1905e@gmail.com</a></li>
+          <li><a href="tel:+918595428608">+91 85954 28608</a></li>
+        </ul>
+        <ul class="socials" aria-label="Profiles">
+          <li><a href="https://www.linkedin.com/in/nikshey-yadav" target="_blank" rel="noopener">LinkedIn</a></li>
+          <li><a href="https://github.com/NiksheyYadav" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="https://x.com/astrosurfr" target="_blank" rel="noopener">X</a></li>
+          <li><a href="https://www.instagram.com/astrosurfr" target="_blank" rel="noopener">Instagram</a></li>
+        </ul>
+      </div>
+    </section>
   </main>
 
-  <!-- === Modals === -->
-  <div class="modal-overlay" id="about-modal">
-    <div class="modal-content glass-card" data-aos="fade-up">
-      <button class="close-modal">&times;</button>
-      <h2>About Me</h2>
-      <p>High-growth AI &amp; Data Science Practitioner specializing in distributed systems and real-time predictive modeling. Proven expertise in building end-to-end multimodal systems and fraud detection pipelines using Kafka, Apache Spark, and XGBoost. Recognized for a strong academic upward trend (reaching an 8.78 SGPA) and a prolific record with 12 national-level hackathon finals.</p>
-
-      <h3>Technical Skills</h3>
-      <ul>
-        <li><strong>Programming:</strong> Python (Pandas, NumPy, Scikit-Learn, TensorFlow), SQL, Java, C</li>
-        <li><strong>Data Engineering:</strong> Apache Spark, Kafka, Stream Processing, Data Pipeline Optimization</li>
-        <li><strong>Machine Learning:</strong> XGBoost, Deep Learning, Natural Language Processing (NLP), Computer Vision</li>
-        <li><strong>Tools &amp; Platforms:</strong> Google Cloud Platform (GCP), Docker, Git, Next.js, Vercel, Linux</li>
-        <li><strong>Databases:</strong> MySQL, PostgreSQL</li>
-      </ul>
-
-      <a href="https://drive.google.com/file/d/1V6vd1eLFqnvs8m37IyLiYex4cxT5C7t2/view?usp=drivesdk" target="_blank" rel="noopener noreferrer" class="btn-resume">AI/ML Resume</a>
-      <a href="https://drive.google.com/file/d/1u0pR-5SwmOOARI6qcmVRdK5X9QBsRQol/view?usp=drivesdk" target="_blank" rel="noopener noreferrer" class="btn-resume">Full Stack Resume</a>
-      <a href="https://drive.google.com/drive/folders/1BU8_kXK11CmVbByxup2OuqWK2hpJQlbX" target="_blank" rel="noopener noreferrer" class="btn-resume">Certificates</a>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="experience-modal">
-    <div class="modal-content glass-card" data-aos="fade-up">
-      <button class="close-modal">&times;</button>
-      <h2>Experience, Education & Achievements</h2>
-      <div class="experience-section">
-        <div class="experience-item">
-          <h4>Samsung Innovation Campus Model Builder (Project Sentinel) <span class="date">2025 – 2026</span></h4>
-          <h5>Remote / Hybrid</h5>
-          <ul>
-            <li>Engineered a real-time fraud detection system using a Kafka-Spark-XGBoost pipeline for high-velocity data ingestion.</li>
-            <li>Implemented stateful feature engineering via Apache Spark Streaming to maintain real-time user spending profiles.</li>
-            <li>Tuned an XGBoost classifier for low-latency inference, ensuring high precision in sub-second transaction scoring.</li>
-          </ul>
-        </div>
-
-        <div class="experience-item">
-          <h4>Data Science Intern <span class="date">May 2024 – June 2024</span></h4>
-          <h5>Techno Hacks EduTech</h5>
-          <ul>
-            <li>Optimized machine learning data pipelines, resulting in a 30% reduction in processing time for classification tasks.</li>
-            <li>Developed interactive dashboards and visualizations using Matplotlib to communicate model insights.</li>
-          </ul>
-        </div>
-
-        <div class="experience-item">
-          <h4>Data Science Intern <span class="date">July 2024 – August 2024</span></h4>
-          <h5>CodSoft</h5>
-          <ul>
-            <li>Built a predictive model for Titanic survival analysis using Python and SQL, achieving 82% accuracy.</li>
-            <li>Engineered features from raw datasets to improve model training quality and predictive performance.</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="experience-section">
-        <h3>Education</h3>
-        <div class="experience-item">
-          <h4>SGT University, Gurugram, India <span class="date">July 2023 – June 2027</span></h4>
-          <h5>B.Tech in Computer Science and Engineering (Data Science)</h5>
-          <ul>
-            <li>Academic Trajectory: Consistent upward trend with an average of 8.48+ SGPA over the last three semesters, peaking at 8.78.</li>
-            <li>Cumulative CGPA: 7.62 (Major GPA focused on AI/ML subjects is significantly higher).</li>
-            <li>Key Coursework: Data Structures, Algorithms, Machine Learning, Stream Processing, Statistics.</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="experience-section">
-        <h3>Achievements &amp; Competitions</h3>
-        <div class="experience-item">
-          <h4>National Finalist</h4>
-          <ul>
-            <li>Participated in 20+ hackathons, reaching the finals in 12 events, including the National Space Hackathon at IIT Delhi.</li>
-          </ul>
-        </div>
-        <div class="experience-item">
-          <h4>Google Office Finale</h4>
-          <ul>
-            <li>Ranked in the Top 5,000 out of 25,000 teams globally in the BuildwithIndia competition.</li>
-          </ul>
-        </div>
-        <div class="experience-item">
-          <h4>1st Position - IDEATHON at Techfest PRADARSHAN 4.0</h4>
-          <ul>
-            <li>Secured top honors at the university-level innovation competition.</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="projects-modal">
-    <div class="modal-content glass-card" data-aos="fade-up">
-      <button class="close-modal">&times;</button>
-      <h2>Projects</h2>
-
-      <div class="experience-section">
-        <h3>Key Projects</h3>
-        <div class="experience-item">
-          <h4>Biomarkly AI Platform <a href="https://biomarkly.vercel.app" target="_blank" rel="noopener noreferrer" class="project-link">View Project</a> <span class="date">2026</span></h4>
-          <h5>Next.js, Python, Machine Learning</h5>
-          <ul>
-            <li>Developed an AI-driven health analytics platform for biomarker identification.</li>
-            <li>Integrated predictive health trend models with a responsive Next.js frontend for real-time diagnostic visualization.</li>
-          </ul>
-        </div>
-        <div class="experience-item">
-          <h4>Mediverse AI Medical Diagnosis <a href="https://mediverse.vercel.app" target="_blank" rel="noopener noreferrer" class="project-link">View Project</a> <span class="date">2025</span></h4>
-          <h5>Computer Vision, Deep Learning</h5>
-          <ul>
-            <li>Created a multimodal AI system analyzing medical imaging with 94% accuracy.</li>
-            <li>Implemented advanced diagnostic algorithms to provide preliminary clinical insights in seconds.</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="experience-section">
-        <h3>Other Repositories</h3>
-        <div class="projects-grid">
-          <div class="project-card">
-            <h3>Python Projects</h3>
-            <p>A collection of various scripts and small applications built with Python.</p>
-            <a href="https://github.com/NiksheyYadav" target="_blank" rel="noopener noreferrer">View on GitHub</a>
-          </div>
-          <div class="project-card">
-            <h3>Web Dev Projects</h3>
-            <p>Explorations in web development, including this portfolio and other experiments.</p>
-            <a href="https://github.com/NiksheyYadav" target="_blank" rel="noopener noreferrer">View on GitHub</a>
-          </div>
-          <div class="project-card">
-            <h3>Data Structures & Algos</h3>
-            <p>Implementations of common data structures and algorithms in various languages.</p>
-            <a href="https://github.com/NiksheyYadav" target="_blank" rel="noopener noreferrer">View on GitHub</a>
-          </div>
-          <div class="project-card">
-            <h3>C Projects</h3>
-            <p>A variety of projects and exercises written in the C programming language.</p>
-            <a href="https://github.com/NiksheyYadav" target="_blank" rel="noopener noreferrer">View on GitHub</a>
-          </div>
-          <div class="project-card">
-            <h3>Java Projects</h3>
-            <p>A collection of applications and algorithms implemented in Java.</p>
-            <a href="https://github.com/NiksheyYadav" target="_blank" rel="noopener noreferrer">View on GitHub</a>
-          </div>
-          <div class="project-card">
-            <h3>C++ Projects</h3>
-            <p>Projects exploring object-oriented programming and concepts in C++.</p>
-            <a href="https://github.com/NiksheyYadav" target="_blank" rel="noopener noreferrer">View on GitHub</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="contact-modal">
-    <div class="modal-content glass-card" data-aos="fade-up">
-      <button class="close-modal">&times;</button>
-      <h2>Get In Touch</h2>
-      <p>I'm always open to discussing new projects, creative ideas, or opportunities to be part of your vision.</p>
-      
-      <div class="contact-info">
-          <p><a href="mailto:relativity1905e@gmail.com">relativity1905e@gmail.com</a></p>
-          <p><a href="tel:+918595428608">+91 8595428608</a></p>
-      </div>
-
-      <div class="social-links">
-          <a href="https://linkedin.com/in/nikshey-yadav-51143224a" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
-          </a>
-          <a href="https://github.com/NiksheyYadav" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
-          </a>
-          <a href="https://www.instagram.com/astrosurfr" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.85s-.012 3.584-.07 4.85c-.148 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07s-3.584-.012-4.85-.07c-3.252-.148-4.771-1.691-4.919-4.919-.058-1.265-.07-1.645-.07-4.85s.012-3.584.07-4.85c.148-3.225 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.85-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948s.014 3.667.072 4.947c.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072s3.667-.014 4.947-.072c4.358-.2 6.78-2.618 6.98-6.98.059-1.281.073-1.689.073-4.948s-.014-3.667-.072-4.947c-.2-4.358-2.618-6.78-6.98-6.98-1.281-.058-1.689-.072-4.948-.072zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.162 6.162 6.162 6.162-2.759 6.162-6.162-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4s1.791-4 4-4 4 1.79 4 4-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44 1.441-.645 1.441-1.44-.645-1.44-1.441-1.44z"/></svg>
-          </a>
-          <a href="https://x.com/astrosurfr" target="_blank" rel="noopener noreferrer" aria-label="X" title="X">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-          </a>
-      </div>
-    </div>
-  </div>
-
-  <footer>
-    <p>&copy; <span id="copyright-year"></span> Nikshey Yadav</p>
-    <button id="fullscreen-btn" class="ui-btn" aria-label="Toggle Fullscreen" data-tooltip="Toggle Fullscreen">
-      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-    </button>
+  <footer class="footer">
+    <p>&copy; <span id="year">2026</span> Nikshey Yadav</p>
   </footer>
 
-  <div id="audio-controls">
-    <input type="range" id="volume-slider" class="volume-slider" min="0" max="100" value="20">
-  <button id="bass-toggle-btn" class="ui-btn" aria-label="Toggle Bass Effect" data-tooltip="Toggle Bass Effect"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h2M8 12h2M14 12h2M19 12h2M5 17h2M11 17h2M17 17h2M5 7h2M11 7h2M17 7h2"/></svg></button>
-    <button id="next-track-btn" class="ui-btn" aria-label="Next Track" data-tooltip="Next Track"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19"></line></svg></button>
-    <button id="sound-toggle" class="sound-btn ui-btn" aria-label="Toggle Sound" data-tooltip="Toggle Sound"><svg class="icon-sound-on" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"></path><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg><svg class="icon-sound-off" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"></path><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg></button>
+  <div class="audio-dock" role="group" aria-label="Background music">
+    <button id="sound-toggle" class="dock-btn" aria-pressed="false" title="Play music">
+      <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m23 9-6 6M17 9l6 6"/></svg>
+      <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+      <span class="sr-only">Play music</span>
+    </button>
+    <div class="dock-more">
+      <span class="track-name" id="track-name">Calm orbit</span>
+      <button id="next-track" class="dock-btn" title="Next track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 4 10 8-10 8V4zM19 5v14"/></svg><span class="sr-only">Next track</span></button>
+      <button id="pulse-toggle" class="dock-btn" aria-pressed="false" title="Make the shape pulse to the bass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h3l3-7 4 14 3-9 2 2h5"/></svg><span class="sr-only">Pulse to the bass</span></button>
+      <label class="sr-only" for="volume">Volume</label>
+      <input type="range" id="volume" min="0" max="100" value="30">
+    </div>
   </div>
+  <audio id="music" preload="none" loop></audio>
 
-    <audio id="background-audio" loop>
-      <!-- Audio source will be set dynamically by JavaScript -->
-      Your browser does not support the audio element.
-    </audio>
-</div>
-
-  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
-  <script src = "script.js"></script>
-  </body>
+  <script src="assets/js/three-bundle.js" defer></script>
+  <script src="script.js" defer></script>
+</body>
 </html>
