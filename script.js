@@ -8,6 +8,54 @@ document.querySelectorAll('[data-resume]').forEach((a) => { a.href = RESUME_URL;
 document.getElementById('year').textContent = new Date().getFullYear();
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------------- First-visit intro ----------------
+// About 1.2 s: the stars fade in, the name types itself in, then the rest
+// of the hero. Nothing blocks: the page is all there underneath. A small
+// inline script in <head> adds .intro only on a first visit without reduced
+// motion. Skip with the button, Esc or a click.
+(function intro() {
+  const root = document.documentElement;
+  if (!root.classList.contains('intro')) return;
+  try { localStorage.setItem('cosmos-intro', '1'); } catch (e) { /* private mode */ }
+  const name = document.querySelector('.hero-name');
+  const original = [];
+  let i = 0;
+  name.querySelectorAll('span').forEach((part) => {
+    original.push([part, part.textContent]);
+    part.textContent = '';
+    [...original[original.length - 1][1]].forEach((ch) => {
+      const c = document.createElement('span');
+      c.className = 'ch';
+      c.textContent = ch;
+      c.style.setProperty('--i', i++);
+      part.appendChild(c);
+    });
+  });
+  name.classList.add('typing');
+  const skipBtn = document.createElement('button');
+  skipBtn.type = 'button';
+  skipBtn.className = 'fx-skip on';
+  skipBtn.textContent = 'Skip intro';
+  document.body.appendChild(skipBtn);
+
+  let done = false;
+  function end() {
+    if (done) return;
+    done = true;
+    original.forEach(([part, text]) => { part.textContent = text; });
+    name.classList.remove('typing');
+    root.classList.remove('intro');
+    skipBtn.remove();
+    document.removeEventListener('keydown', onKey);
+    document.removeEventListener('pointerdown', end, true);
+  }
+  const onKey = (e) => { if (e.key === 'Escape') end(); };
+  skipBtn.addEventListener('click', end);
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('pointerdown', end, true);
+  setTimeout(end, 1300);
+})();
 const isSmall = () => window.innerWidth < 760;
 const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
 
@@ -53,6 +101,50 @@ if (!coarsePointer && !reduceMotion) {
   glow.style.left = '0'; glow.style.top = '0';
 }
 
+// ---------------- Section signatures ----------------
+// The skills list draws its constellation and the contact beacon pulses
+// while it is on screen. (Projects: see the merger in transitions.js.)
+if (!reduceMotion && 'IntersectionObserver' in window) {
+  const beacon = document.querySelector('.beacon');
+  if (beacon) {
+    new IntersectionObserver(([entry]) => beacon.classList.toggle('live', entry.isIntersecting)).observe(beacon);
+  }
+}
+
+const skills = document.querySelector('.skills');
+if (skills) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'constellation');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(NS, 'path');
+  svg.appendChild(path);
+  skills.prepend(svg);
+  const drawConstellation = () => {
+    const box = skills.getBoundingClientRect();
+    const pts = [...skills.querySelectorAll('.skill-groups li')].map((li) => {
+      const r = li.getBoundingClientRect();
+      const dot = getComputedStyle(li, '::before');
+      return [r.left - box.left + parseFloat(dot.left) + 3.5, r.top - box.top + parseFloat(dot.top) + 3.5];
+    });
+    svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+    path.setAttribute('d', pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' '));
+    const len = path.getTotalLength();
+    path.style.strokeDasharray = len;
+    if (!skills.classList.contains('lit')) path.style.strokeDashoffset = len;
+  };
+  drawConstellation();
+  let resizeTimer;
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(drawConstellation, 150); });
+  document.fonts && document.fonts.ready.then(drawConstellation);
+  const light = () => { skills.classList.add('lit'); path.style.strokeDashoffset = 0; };
+  if (reduceMotion || !('IntersectionObserver' in window)) light();
+  else {
+    const so = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { light(); so.disconnect(); } }, { threshold: 0.35 });
+    so.observe(skills);
+  }
+}
+
 // ---------------- 3D space ----------------
 let scene, camera, renderer, composer, bloomPass, clock;
 let shape, tesseract, torus, particles, galaxyGroup;
@@ -83,12 +175,14 @@ function webglAvailable() {
 }
 
 function layoutShape() {
-  // Desktop: shape sits to the right of the name. Phone: above the text, smaller.
-  if (isSmall()) {
-    shape.userData.home = { x: 0.4, y: 2.5, s: 0.55 };
-  } else {
-    shape.userData.home = { x: window.innerWidth > 1100 ? 3.4 : 2.8, y: 0.2, s: 1 };
-  }
+  // Wide screens: the shape sits to the right of the name. Phones and
+  // portrait tablets: above the text, where the hero leaves room for it.
+  const w = window.innerWidth, h = window.innerHeight;
+  const portrait = h > w * 1.05;
+  if (isSmall()) shape.userData.home = { x: 0.4, y: 2.5, s: 0.55 };
+  else if (portrait && w < 1100) shape.userData.home = { x: 0.9, y: 2.75, s: 0.62 };
+  else if (w < 1200) shape.userData.home = { x: 3.5, y: 0.5, s: 0.72 };
+  else shape.userData.home = { x: 3.4, y: 0.2, s: 1 };
 }
 
 function initSpace() {
@@ -133,6 +227,8 @@ function initSpace() {
   particles = new THREE.Points(pg, new THREE.PointsMaterial({ size: 0.016, color: 0xffffff, transparent: true, opacity: 0.65 }));
   scene.add(particles);
 
+  addNebula();
+
   galaxyGroup = new THREE.Group();
   scene.add(galaxyGroup);
   const galaxies = coarsePointer ? 12 : 24;
@@ -154,6 +250,53 @@ function initSpace() {
 
   if (!reduceMotion) setInterval(addShootingStar, 14000);
   return true;
+}
+
+// Soft nebula clouds far behind everything. Their colour follows the section
+// in view, the same palette the transitions use, so the whole page reads as
+// one continuous piece of space.
+const nebulaPalette = [
+  [0.35, 0.3, 0.95], // home: violet-blue
+  [0.25, 0.85, 1.0], // about: cyan
+  [1.0, 0.35, 0.8],  // projects: magenta
+  [0.35, 0.55, 1.0], // experience: blue
+  [1.0, 0.72, 0.35], // contact: amber
+];
+let nebula = [];
+function nebulaTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const x = c.getContext('2d');
+  for (let i = 0; i < 26; i++) {
+    const px = 128 + (Math.random() - 0.5) * 140, py = 128 + (Math.random() - 0.5) * 140, r = 30 + Math.random() * 70;
+    const g = x.createRadialGradient(px, py, 0, px, py, r);
+    g.addColorStop(0, 'rgba(255,255,255,0.18)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  }
+  const fade = x.createRadialGradient(128, 128, 60, 128, 128, 128);
+  fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
+  x.globalCompositeOperation = 'destination-out';
+  x.fillStyle = fade; x.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(c);
+}
+function addNebula() {
+  const count = coarsePointer ? 3 : 5;
+  for (let i = 0; i < count; i++) {
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: nebulaTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.16,
+    }));
+    m.position.set((Math.random() - 0.5) * 50, (Math.random() - 0.5) * 30, -30 - Math.random() * 30);
+    m.scale.setScalar(26 + Math.random() * 22);
+    m.userData.offset = i * 0.13;
+    scene.add(m);
+    nebula.push(m);
+  }
+}
+function nebulaColour(progress, target) {
+  const f = Math.min(Math.max(progress, 0), 0.9999) * (nebulaPalette.length - 1);
+  const i = Math.floor(f), k = f - i;
+  const a = nebulaPalette[i], b = nebulaPalette[i + 1];
+  target.setRGB(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
 }
 
 function addGalaxy() {
@@ -268,6 +411,10 @@ function render() {
 
   particles.rotation.y = -mouseX * 0.08 + t * 0.006 + scrollEase * 0.6;
   particles.rotation.x = -mouseY * 0.08 + t * 0.002;
+  nebula.forEach((m) => {
+    nebulaColour(scrollEase + m.userData.offset * 0.5 - 0.05, m.material.color);
+    m.material.rotation = t * 0.01 + m.userData.offset * 10;
+  });
   galaxyGroup.rotation.y = -mouseX * 0.03 + t * 0.004;
   galaxyGroup.rotation.x = -mouseY * 0.03 + t * 0.002;
   galaxyGroup.children.forEach((g) => { g.rotation.z += g.userData.spin * speed; });
@@ -284,10 +431,50 @@ function render() {
   composer.render();
 }
 
+let spacePaused = false;
+let firstFrame = true;
+// Phones and weak devices: the background moves slowly, 30 fps is plenty.
+const halfRate = coarsePointer || (navigator.hardwareConcurrency || 4) <= 4;
+let skipFrame = false;
 function loop() {
   requestAnimationFrame(loop);
-  if (!document.hidden) render();
+  if (halfRate && (skipFrame = !skipFrame)) return;
+  if (!document.hidden && !spacePaused) {
+    render();
+    if (firstFrame) { firstFrame = false; document.getElementById('space').classList.add('on'); }
+  }
 }
+
+// Hooks for the black hole transition (blackhole.js): it pauses the
+// background while it runs and borrows a frame of it for its snapshot.
+window.cosmos = {
+  three: null, // set below: resolves when Three.js has loaded
+  pause(on) { spacePaused = on; },
+  // A random star of the background, as a point on screen (0..1, y up),
+  // away from the edges and from the wireframe shapes.
+  randomStar() {
+    if (!particles || !camera) return null;
+    const pos = particles.geometry.attributes.position;
+    const v = new THREE.Vector3();
+    const avoid = [shape, tesseract, torus].map((m) => m.position.clone().project(camera));
+    particles.updateMatrixWorld();
+    for (let tries = 0; tries < 400; tries++) {
+      const i = Math.floor(Math.random() * pos.count);
+      v.fromBufferAttribute(pos, i).applyMatrix4(particles.matrixWorld).project(camera);
+      if (v.z > 1 || Math.abs(v.x) > 0.7 || Math.abs(v.y) > 0.6) continue;
+      if (avoid.some((a) => Math.hypot(a.x - v.x, a.y - v.y) < 0.45)) continue;
+      return { x: v.x * 0.5 + 0.5, y: v.y * 0.5 + 0.5 };
+    }
+    return null;
+  },
+  drawSpace(ctx, w, h) {
+    if (!renderer) return false;
+    render();
+    // Read the frame in the same task it was drawn, before the browser clears it.
+    ctx.drawImage(renderer.domElement, 0, 0, w, h);
+    return true;
+  },
+};
 
 // ---------------- Music ----------------
 const tracks = [
@@ -363,4 +550,36 @@ volume.addEventListener('input', () => {
 });
 
 // ---------------- Start ----------------
-if (initSpace()) loop();
+// Three.js (about 150 KB compressed) is loaded after the page itself, so it
+// never delays the first paint. The stars fade in when it is ready.
+function loadThree() {
+  return new Promise((resolve, reject) => {
+    if (window.THREE) { resolve(); return; }
+    const s = document.createElement('script');
+    s.src = 'assets/js/three-bundle.js';
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('Three.js failed to load'));
+    document.head.appendChild(s);
+  });
+}
+const pageLoaded = new Promise((r) => {
+  if (document.readyState === 'complete') r();
+  else window.addEventListener('load', r, { once: true });
+});
+// Start the 3D scene once the page has painted and the intro is done, so it
+// never competes with the first paint.
+const introDone = () => new Promise((r) => {
+  if (!document.documentElement.classList.contains('intro')) { r(); return; }
+  const mo = new MutationObserver(() => { if (!document.documentElement.classList.contains('intro')) { mo.disconnect(); r(); } });
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+});
+const idle = (ms) => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: ms }) : setTimeout(r, 200)));
+window.cosmos.three = pageLoaded.then(introDone).then(() => idle(1200)).then(loadThree);
+window.cosmos.three.then(() => {
+  if (initSpace()) loop();
+  else document.getElementById('space').classList.add('on');
+}).catch(() => {
+  document.documentElement.classList.add('no-webgl');
+  document.getElementById('space').classList.add('on');
+});
