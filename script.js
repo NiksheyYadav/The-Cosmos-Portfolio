@@ -7,13 +7,13 @@ const RESUME_URL = 'assets/Nikshey_Yadav_Resume.pdf';
 document.querySelectorAll('[data-resume]').forEach((a) => { a.href = RESUME_URL; });
 
 // ---------------------------------------------------------------
-// Project links: every "Try it" button points at the project's
-// working URL today. When a project's own nikshey.xyz domain is live,
-// add its key here and the button switches to that domain.
+// Project links: a card whose key is listed here sends its button to
+// the project's own nikshey.xyz domain (data-domain). Add a key when
+// that domain goes live.
 // Keys: neuroscan, biomarkly, clipr, echocue, auditpilot, atlas,
 //       linalgkit, mediverse
 // ---------------------------------------------------------------
-const LIVE_PROJECT_DOMAINS = [];
+const LIVE_PROJECT_DOMAINS = ['neuroscan', 'auditpilot', 'atlas', 'linalgkit', 'mediverse'];
 
 document.querySelectorAll('.project.product').forEach((card) => {
   if (!LIVE_PROJECT_DOMAINS.includes(card.dataset.key)) return;
@@ -21,7 +21,7 @@ document.querySelectorAll('.project.product').forEach((card) => {
   if (!btn) return;
   btn.href = btn.dataset.domain;
   const name = btn.querySelector('.sr-only');
-  btn.textContent = 'Try it';
+  btn.textContent = btn.dataset.label || 'Try it';
   if (name) btn.appendChild(name);
   const host = card.querySelector('.try-host');
   if (host) host.textContent = new URL(btn.dataset.domain).host;
