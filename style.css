@@ -308,13 +308,22 @@ main { position: relative; z-index: 2; }
 
 /* ---------- Section signatures ---------- */
 /* Projects: cards wait for the merger's ejecta (transitions.js). */
-.nsm-pending .project:not(.nsm-in) { opacity: 0; transform: scale(0.96); }
+.project[data-area="health"] { --area: 94, 240, 255; }
+.project[data-area="agent"] { --area: 255, 95, 210; }
+.project[data-area="research"] { --area: 255, 197, 107; }
+/* Projects: cards wait for the merger's ejecta (transitions.js), then
+   resolve out of a blur with a pulse of their own colour. */
+.nsm-pending .project:not(.nsm-in) { opacity: 0; transform: translateY(16px) scale(0.95); filter: blur(10px); }
+.nsm-pending .project { transition: translate 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.45s, border-color 0.3s,
+  transform 0.75s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.45s ease-out, filter 0.5s ease-out; }
 .nsm-fade .project:not(.nsm-in) { opacity: 0; }
 .nsm-fade .project { transition: opacity 0.45s ease !important; }
-.project.nsm-glow { animation: nsm-glow 1s ease-out; }
+.project.nsm-glow { animation: nsm-glow 1.2s cubic-bezier(0.2, 0.7, 0.2, 1); }
 @keyframes nsm-glow {
-  from { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 0 1px rgba(255, 220, 170, 0.6), 0 0 40px 4px rgba(255, 170, 90, 0.35); }
+  0% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 0 1px rgba(var(--area, 234, 240, 255), 0.9), 0 0 60px 8px rgba(var(--area, 234, 240, 255), 0.45); border-color: rgba(var(--area, 234, 240, 255), 0.9); }
+  100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(0, 0, 0, 0.3), 0 24px 60px -28px rgba(0, 0, 0, 0.75); }
 }
+
 /* Skills: stars on the left edge, joined into a constellation when seen. */
 .skills { position: relative; }
 .skill-groups li { position: relative; padding-left: 1.75rem; }

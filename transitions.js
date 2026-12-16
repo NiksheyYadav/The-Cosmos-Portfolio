@@ -822,9 +822,9 @@
   // MERGER_LENGTH picks the first-visit length; later visits get `repeat`.
   const MERGER_LENGTH = '5s'; // '5s' or '3s'
   const MERGER = {
-    '5s': { tc: 2.2, orbits: 5, post: 1.85, settle: 4.05, end: 5.0 },
-    '3s': { tc: 1.15, orbits: 3, post: 1.1, settle: 2.3, end: 3.0 },
-    repeat: { tc: 0.1, orbits: 0, post: 0.65, settle: 0.8, end: 1.45 },
+    '5s': { tc: 2.2, orbits: 5, post: 1.85, settle: 3.6, end: 5.1 },
+    '3s': { tc: 1.15, orbits: 3, post: 1.1, settle: 2.0, end: 3.1 },
+    repeat: { tc: 0.1, orbits: 0, post: 0.65, settle: 0.6, end: 1.55 },
   };
 
   const cards = [...document.querySelectorAll('.project')];
@@ -1101,8 +1101,41 @@
     composer.addPass(spacetime);
     const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.9, 0.6, 0.62);
     composer.addPass(bloom);
+    // Exit: an iris opens out of the explosion and the page shows through it.
+    // Its edge is a noisy burning ring that refracts the debris behind it
+    // like a shock front, cooling from ember orange to the site's cyan.
+    const reveal = new THREE.ShaderPass({
+      uniforms: { tDiffuse: { value: null }, uR: { value: 0 }, uAspect: { value: 1 }, uTime: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `precision highp float; varying vec2 vUv;
+        uniform sampler2D tDiffuse; uniform float uR, uAspect, uTime;
+        float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+        void main() {
+          if (uR <= 0.0) { gl_FragColor = vec4(texture2D(tDiffuse, vUv).rgb, 1.0); return; }
+          vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);
+          float d = length(p);
+          float ang = atan(p.y, p.x);
+          // the edge gets rougher as it grows, so it starts as a clean bloom of light
+          float rough = ((n2(vec2(ang * 3.0, uTime * 1.5)) - 0.5) * 0.12 + (n2(p * 9.0 + uTime) - 0.5) * 0.045) * smoothstep(0.05, 0.5, uR);
+          float e = d + rough;
+          // shock front: pull the debris just outside the ring outward
+          float band = exp(-pow((e - uR - 0.06) / 0.07, 2.0));
+          vec2 uv = vUv - normalize(p + 1e-5) * band * 0.025 / vec2(uAspect, 1.0);
+          vec3 c = texture2D(tDiffuse, uv).rgb;
+          float keep = smoothstep(uR - 0.01, uR + 0.1, e);           // 0 = page shows through
+          float ring = exp(-pow((e - uR - 0.02) / 0.012, 2.0)) + 0.35 * exp(-pow((e - uR - 0.03) / 0.05, 2.0));
+          float cool = smoothstep(0.1, 1.1, uR);
+          vec3 rc = mix(vec3(1.0, 0.6, 0.28), vec3(0.42, 0.92, 1.0), cool);
+          vec3 col = c * keep + rc * ring * (0.95 - 0.35 * cool);
+          float a = clamp(keep + ring * 0.7, 0.0, 1.0);
+          gl_FragColor = vec4(col, a);                               // premultiplied
+        }`,
+    });
+    composer.addPass(reveal);
 
-    cinema = { o, scene, camera, sky, stars, nsMat, pool, pGeo, pMat, particles, plasma, hole, torus, jets, jetMat, kilo, kiloMat, flash, composer, spacetime, bloom };
+    cinema = { o, scene, camera, sky, stars, nsMat, pool, pGeo, pMat, particles, plasma, hole, torus, jets, jetMat, kilo, kiloMat, flash, composer, spacetime, bloom, reveal };
     return cinema;
   }
 
@@ -1225,6 +1258,8 @@
     c.camera.updateProjectionMatrix();
     c.pMat.uniforms.uPx.value = mRatio;
     const st = c.spacetime.uniforms;
+    c.reveal.uniforms.uR.value = 0;
+    c.reveal.uniforms.uAspect.value = aspect;
     st.uAspect.value = aspect;
     st.uTc.value = T.tc; st.uT0.value = 0;
     st.uC.value = T.orbits > 0 ? (2 * Math.PI * T.orbits) / Math.pow(T.tc, 0.625) : 0;
@@ -1472,34 +1507,45 @@
           }
         });
       }
-      // Settle: the scene fades, the ejecta fly into the cards.
+      // Exit: the iris opens out of the explosion, the page shows through,
+      // and the ejecta streak out through the opening into their cards.
       if (t >= T.settle && flights) {
+        const span = T.end - T.settle;
         if (!leaving) {
           leaving = true;
-          if (window.cosmos) window.cosmos.pause(false);
-          o.canvas.style.transitionDuration = Math.round((T.end - T.settle) * 700) + 'ms';
-          o.canvas.classList.add('leaving');
+          if (window.cosmos) window.cosmos.pause(false); // the live starfield is what shows through
           ej.classList.add('on');
         }
-        const span = T.end - T.settle;
+        const corner = Math.hypot(aspect / 2, 0.5);
+        c.reveal.uniforms.uR.value = (corner + 0.3) * easeInOutCubic((t - T.settle) / (span * 0.8));
+        c.reveal.uniforms.uTime.value = t;
         ejCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ejCtx.clearRect(0, 0, W, H);
         ejCtx.globalCompositeOperation = 'lighter';
-        const arrived = new Set();
-        flights.forEach((f) => {
-          if (f.offscreen) { if (t >= T.settle + span * 0.6) arrived.add(f.card); return; }
-          const s = clamp01((t - T.settle - f.delay * span) / (span * 0.62));
-          if (s <= 0) return;
+        ejCtx.lineCap = 'round';
+        const bez = (f, s) => {
           const k = easeInOutCubic(s), a1 = 1 - k;
-          const x = a1 * a1 * f.x0 + 2 * a1 * k * f.x1 + k * k * f.x2;
-          const y = a1 * a1 * f.y0 + 2 * a1 * k * f.y1 + k * k * f.y2;
-          const sz = f.size * (1.4 - 0.7 * s);
-          ejCtx.globalAlpha = Math.min(1, s * 6) * (1 - smooth(0.88, 1, s));
+          return [a1 * a1 * f.x0 + 2 * a1 * k * f.x1 + k * k * f.x2, a1 * a1 * f.y0 + 2 * a1 * k * f.y1 + k * k * f.y2];
+        };
+        flights.forEach((f) => {
+          if (f.offscreen) { if (t >= T.settle + span * 0.55) revealCard(cards[f.card]); return; }
+          const s = clamp01((t - T.settle + 0.08 - f.delay * span * 0.6) / (span * 0.6));
+          if (s <= 0) return;
+          const [x, y] = bez(f, s);
+          const [tx, ty] = bez(f, Math.max(0, s - 0.09)); // comet tail
+          const fade = Math.min(1, s * 5) * (1 - smooth(0.9, 1, s));
+          const grad = ejCtx.createLinearGradient(tx, ty, x, y);
+          grad.addColorStop(0, `rgba(${f.rgb},0)`);
+          grad.addColorStop(1, `rgba(${f.rgb},${(0.85 * fade).toFixed(3)})`);
+          ejCtx.strokeStyle = grad;
+          ejCtx.lineWidth = f.size * (0.55 - 0.25 * s);
+          ejCtx.beginPath(); ejCtx.moveTo(tx, ty); ejCtx.lineTo(x, y); ejCtx.stroke();
+          const sz = f.size * (1.25 - 0.55 * s);
+          ejCtx.globalAlpha = fade;
           ejCtx.drawImage(dotSprite(f.rgb), x - sz, y - sz, sz * 2, sz * 2);
-          if (s > 0.9) arrived.add(f.card);
+          ejCtx.globalAlpha = 1;
+          if (s > 0.9) revealCard(cards[f.card]);
         });
-        ejCtx.globalAlpha = 1;
-        arrived.forEach((ci) => revealCard(cards[ci]));
       }
       lastT = t;
     });
