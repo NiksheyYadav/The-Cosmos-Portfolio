@@ -5,6 +5,27 @@
 const RESUME_URL = 'assets/Nikshey_Yadav_Resume.pdf';
 
 document.querySelectorAll('[data-resume]').forEach((a) => { a.href = RESUME_URL; });
+
+// ---------------------------------------------------------------
+// Project links: every "Try it" button points at the project's
+// working URL today. When a project's own nikshey.xyz domain is live,
+// add its key here and the button switches to that domain.
+// Keys: neuroscan, biomarkly, clipr, echocue, auditpilot, atlas,
+//       linalgkit, mediverse
+// ---------------------------------------------------------------
+const LIVE_PROJECT_DOMAINS = [];
+
+document.querySelectorAll('.project.product').forEach((card) => {
+  if (!LIVE_PROJECT_DOMAINS.includes(card.dataset.key)) return;
+  const btn = card.querySelector('.try[data-domain]');
+  if (!btn) return;
+  btn.href = btn.dataset.domain;
+  const name = btn.querySelector('.sr-only');
+  btn.textContent = 'Try it';
+  if (name) btn.appendChild(name);
+  const host = card.querySelector('.try-host');
+  if (host) host.textContent = new URL(btn.dataset.domain).host;
+});
 document.getElementById('year').textContent = new Date().getFullYear();
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
