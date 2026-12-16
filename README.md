@@ -29,7 +29,7 @@ Either replace `assets/Nikshey_Yadav_Resume.pdf` with a new file of the same nam
 
 ## Project links
 
-Five project buttons (NeuroScan, AuditPilot, Project Atlas, LinAlgKit, Mediverse) go to their `nikshey.xyz` domains. Biomarkly, Clipr and EchoCue still use their current links; each card knows its own domain, so when one goes live add its key to `LIVE_PROJECT_DOMAINS` near the top of `script.js` and that button switches over (set `data-label` on the button to keep a label other than "Try it").
+Six project buttons (NeuroScan, Clipr, AuditPilot, Project Atlas, LinAlgKit, Mediverse) go to their `nikshey.xyz` domains. Biomarkly and EchoCue still use their current links; each card knows its own domain, so when one goes live add its key to `LIVE_PROJECT_DOMAINS` near the top of `script.js` and that button switches over (set `data-label` on the button to keep a label other than "Try it").
 
 ## Layout
 
