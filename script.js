@@ -148,6 +148,9 @@ if (skills) {
       const dot = getComputedStyle(li, '::before');
       return [r.left - box.left + parseFloat(dot.left) + 3.5, r.top - box.top + parseFloat(dot.top) + 3.5];
     });
+    // If the dot positions can't be read yet (styles still loading), draw nothing;
+    // it is redrawn when fonts finish loading and on resize.
+    if (!pts.length || pts.some((p) => !Number.isFinite(p[0]) || !Number.isFinite(p[1]))) return;
     svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
     path.setAttribute('d', pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' '));
     const len = path.getTotalLength();
