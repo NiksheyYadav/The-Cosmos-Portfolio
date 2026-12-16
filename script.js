@@ -13,7 +13,7 @@ document.querySelectorAll('[data-resume]').forEach((a) => { a.href = RESUME_URL;
 // Keys: neuroscan, biomarkly, clipr, echocue, auditpilot, atlas,
 //       linalgkit, mediverse
 // ---------------------------------------------------------------
-const LIVE_PROJECT_DOMAINS = ['neuroscan', 'clipr', 'echocue', 'auditpilot', 'atlas', 'linalgkit', 'mediverse'];
+const LIVE_PROJECT_DOMAINS = ['neuroscan', 'biomarkly', 'clipr', 'echocue', 'auditpilot', 'atlas', 'linalgkit', 'mediverse'];
 
 document.querySelectorAll('.project.product').forEach((card) => {
   if (!LIVE_PROJECT_DOMAINS.includes(card.dataset.key)) return;
