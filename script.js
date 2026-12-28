@@ -7,9 +7,9 @@ const RESUME_URL = 'assets/Nikshey_Yadav_Resume.pdf';
 document.querySelectorAll('[data-resume]').forEach((a) => { a.href = RESUME_URL; });
 
 // ---------------------------------------------------------------
-// Buy Me a Coffee: paste the full page address here, for example
-// 'https://buymeacoffee.com/<your-page>'. While it is empty, the
-// coffee buttons (Contact and footer) stay hidden.
+// Coffee buttons (Contact and footer): paste the full address of the
+// payment page here. Any provider works; amounts are chosen on that
+// page. While this is empty, the buttons stay hidden.
 // ---------------------------------------------------------------
 const COFFEE_URL = '';
 
