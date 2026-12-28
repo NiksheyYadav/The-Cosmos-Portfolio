@@ -7,6 +7,20 @@ const RESUME_URL = 'assets/Nikshey_Yadav_Resume.pdf';
 document.querySelectorAll('[data-resume]').forEach((a) => { a.href = RESUME_URL; });
 
 // ---------------------------------------------------------------
+// Buy Me a Coffee: paste the full page address here, for example
+// 'https://buymeacoffee.com/<your-page>'. While it is empty, the
+// coffee buttons (Contact and footer) stay hidden.
+// ---------------------------------------------------------------
+const COFFEE_URL = '';
+
+if (COFFEE_URL) {
+  document.querySelectorAll('[data-coffee]').forEach((el) => {
+    el.querySelector('a').href = COFFEE_URL;
+    el.hidden = false;
+  });
+}
+
+// ---------------------------------------------------------------
 // Project links: a card whose key is listed here sends its button to
 // the project's own nikshey.xyz domain (data-domain). Add a key when
 // that domain goes live.

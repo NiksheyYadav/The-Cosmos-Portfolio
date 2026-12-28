@@ -16,6 +16,10 @@ const RESUME_URL = 'assets/Nikshey_Yadav_Resume.pdf';
 
 Either replace `assets/Nikshey_Yadav_Resume.pdf` with a new file of the same name, or point `RESUME_URL` somewhere else (for example a Google Drive link).
 
+## Support links
+
+The coffee buttons (Contact and footer) read `COFFEE_URL` near the top of `script.js` and stay hidden while it is empty. The amounts ($1, or a custom one) are chosen on the Buy Me a Coffee page itself, under Supporters > Settings > Suggested amounts. The ElevenLabs link in "Tools I work with" is an affiliate link and is labelled as one.
+
 ## Motion
 
 - **First visit:** a 1.2 s intro (stars fade in, the name types itself in). Skipped on later visits.
