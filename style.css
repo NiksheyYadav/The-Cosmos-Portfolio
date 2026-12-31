@@ -156,6 +156,7 @@ main { position: relative; z-index: 2; }
 .facts dd { margin: 0; }
 .skills h3 { font-size: var(--step-0); font-family: var(--body); font-weight: 600; color: var(--dust); margin-bottom: 1rem; }
 .skill-groups { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.affiliate { color: var(--dust); font-size: var(--step--1); }
 .skill-head { display: block; font-weight: 600; color: var(--cyan); font-size: var(--step--1); }
 
 /* Projects: dot colour encodes the area, explained by the legend. */
@@ -284,8 +285,15 @@ main { position: relative; z-index: 2; }
 .socials { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .socials a { display: inline-flex; min-height: 44px; align-items: center; padding: 0 1.1rem; border-radius: 999px; border: 1px solid var(--panel-edge); color: var(--star); text-decoration: none; }
 .socials a:hover { border-color: var(--cyan); }
+.coffee { margin-top: 1.75rem; }
+.coffee p { margin: 0.6rem 0 0; font-size: var(--step--1); }
+.btn-coffee { gap: 0.6rem; background: var(--amber); color: var(--void); border-color: var(--amber); }
+.btn-coffee:hover { background: var(--star); color: var(--void); border-color: var(--star); }
+.btn-coffee svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .footer { position: relative; z-index: 2; text-align: center; color: var(--dust); padding: 2rem 1rem 6rem; font-size: var(--step--1); }
+.footer p { margin: 0; }
+.footer a { display: inline-flex; min-height: 44px; align-items: center; }
 
 /* Music dock */
 .audio-dock {
@@ -384,6 +392,7 @@ main { position: relative; z-index: 2; }
 .skill-groups li:nth-child(3)::before { left: 4px; --n: 2; }
 .skill-groups li:nth-child(4)::before { left: 15px; --n: 3; }
 .skill-groups li:nth-child(5)::before { left: 6px; --n: 4; }
+.skill-groups li:nth-child(6)::before { left: 13px; --n: 5; }
 .skills.lit .skill-groups li::before { transform: scale(1); }
 .constellation { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .constellation path { fill: none; stroke: rgba(94, 240, 255, 0.45); stroke-width: 1; transition: stroke-dashoffset 1.6s ease-in-out 0.15s; }

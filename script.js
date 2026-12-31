@@ -7,6 +7,20 @@ const RESUME_URL = 'assets/Nikshey_Yadav_Resume.pdf';
 document.querySelectorAll('[data-resume]').forEach((a) => { a.href = RESUME_URL; });
 
 // ---------------------------------------------------------------
+// Coffee buttons (Contact and footer): paste the full address of the
+// payment page here. Any provider works; amounts are chosen on that
+// page. While this is empty, the buttons stay hidden.
+// ---------------------------------------------------------------
+const COFFEE_URL = 'https://github.com/sponsors/NiksheyYadav?frequency=one-time';
+
+if (COFFEE_URL) {
+  document.querySelectorAll('[data-coffee]').forEach((el) => {
+    el.querySelector('a').href = COFFEE_URL;
+    el.hidden = false;
+  });
+}
+
+// ---------------------------------------------------------------
 // Project links: a card whose key is listed here sends its button to
 // the project's own nikshey.xyz domain (data-domain). Add a key when
 // that domain goes live.
