@@ -11,7 +11,7 @@ document.querySelectorAll('[data-resume]').forEach((a) => { a.href = RESUME_URL;
 // payment page here. Any provider works; amounts are chosen on that
 // page. While this is empty, the buttons stay hidden.
 // ---------------------------------------------------------------
-const COFFEE_URL = '';
+const COFFEE_URL = 'https://github.com/sponsors/NiksheyYadav?frequency=one-time';
 
 if (COFFEE_URL) {
   document.querySelectorAll('[data-coffee]').forEach((el) => {
